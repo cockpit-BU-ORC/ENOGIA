@@ -7,6 +7,13 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v864",
+    date: "2026-12-15",
+    title: "V864 : Tests, l’ordre par glisser",
+    items: [
+      { t: "Tests", d: "Dans le Catalogue et la checklist de debug, une poignée ⋮⋮ apparaît au survol : glissez la ligne à sa nouvelle place (ou flèches haut / bas au clavier)." },
+    ] },
+  {
     id: "2026-12-v863",
     date: "2026-12-15",
     title: "V863 : Tests › Par testeur sur 2 semaines, 4 semaines ou 3 mois",

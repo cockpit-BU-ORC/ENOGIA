@@ -20,6 +20,8 @@ import { useIsPhone } from "../useIsPhone";
 import { AF } from "../autoFocusOk";
 import { notify, Chip, Tabs } from "./SharedUI";
 import { MoreMenu } from "./MoreMenu"; // v758
+import { usePointerDnD } from "../pointerDrag";
+import { OrderGrip, dropLine } from "./OrderGrip"; // v864
 
 const nid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const btn = (primary, ghost) => ({ padding: "0 12px", minHeight: 32, borderRadius: 8, border: "1px solid " + (primary && !ghost ? T.ink900 : T.line), background: primary && !ghost ? T.ink900 : T.card, color: primary && !ghost ? T.card : T.ink700, fontSize: FZ.sm, fontWeight: 600, cursor: "pointer", fontFamily: T.font });
@@ -70,6 +72,8 @@ function DebugModelView({ doc, commit }) {
   const clone = s => s.map(x => ({ ...x, items: x.items.map(i => ({ ...i })) }));
   const upd = fn => { setSecs(s => fn(clone(s))); setDirty(true); };
   const move = (arr, i, d) => { const j = i + d; if (j < 0 || j >= arr.length) return arr; const c = arr.slice(); [c[i], c[j]] = [c[j], c[i]]; return c; };
+  const dnd = usePointerDnD(); // v864 : poignée ⋮⋮ des contrôles
+  const moveItemTo = (si, from, to) => { if (from !== to) upd(a => { const [x] = a[si].items.splice(from, 1); a[si].items.splice(to, 0, x); return a; }); };
   const save = async () => { setBusy(true); const ok = await commit({ debugModel: { sections: secs, at: new Date().toISOString() } }); setBusy(false); if (ok !== false) { setDirty(false); setEd(null); setEdS(null); setMsg({ t: "Checklist enregistrée : elle s'applique à toutes les machines." }); } else setMsg({ t: "L'enregistrement a échoué.", bad: true }); };
   const reset = async () => { if (!(await askConfirm({ title: "Revenir au modèle Word d'origine ?", message: "Modèle " + DEBUG_DOC.ref + ". Les lignes ajoutées ou modifiées seront perdues pour toutes les machines.", confirmLabel: "Revenir au modèle d'origine", danger: true }))) return; setBusy(true); const ok = await commit({ debugModel: null }); setBusy(false); if (ok !== false) { setDirty(false); setMsg({ t: "Modèle d'origine rétabli." }); } };
   const removeItem = (si, ii) => { const before = clone(secs), it = secs[si].items[ii]; upd(a => { a[si].items = a[si].items.filter((_, k) => k !== ii); return a; }); notify("« " + it.label + " » retiré (rien n'est enregistré avant « Enregistrer »)", "info", { label: "Annuler", onClick: () => setSecs(before) }); };
@@ -114,8 +118,9 @@ function DebugModelView({ doc, commit }) {
             <button type="button" onClick={() => setEd(null)} style={themeBtn("pri", "sm")}>Terminé</button>
           </div>
         </div>);
-        return (<div key={it.id} className="e-act-scope e-hov" onClick={() => { setEd(it.id); setEdS(null); }} style={{ display: "grid", gridTemplateColumns: phone ? "24px minmax(0,1fr)" : "44px minmax(0,1fr) 130px", gap: phone ? 8 : 14, padding: phone ? "9px 12px" : "9px 16px", borderTop: "1px solid " + T.line, alignItems: "start", cursor: "pointer" }}>
-          <span style={{ textAlign: "right", color: T.ink500, fontSize: 13, fontVariantNumeric: "tabular-nums", paddingTop: 1 }}>{ii + 1}</span>
+        return (<div key={it.id} className="e-act-scope e-hov" data-order-row="1" {...(phone ? {} : dnd.dropProps("ck:" + it.id, d => d.s === si && d.id !== it.id, d => moveItemTo(si, d.i, ii)))} onClick={() => { setEd(it.id); setEdS(null); }} style={{ display: "grid", gridTemplateColumns: phone ? "24px minmax(0,1fr)" : "44px minmax(0,1fr) 130px", gap: phone ? 8 : 14, padding: phone ? "9px 12px" : "9px 16px", borderTop: "1px solid " + T.line, alignItems: "start", cursor: "pointer", ...dropLine(dnd, "ck:" + it.id, ii) }}>
+          {phone ? <span style={{ textAlign: "right", color: T.ink500, fontSize: 13, fontVariantNumeric: "tabular-nums", paddingTop: 1 }}>{ii + 1}</span>
+            : <span style={{ display: "flex", justifyContent: "flex-end", alignItems: "flex-start", gap: 2, color: T.ink500, fontSize: 13, fontVariantNumeric: "tabular-nums", marginTop: -3 }}><OrderGrip dnd={dnd} payload={{ s: si, i: ii, id: it.id }} label={"Changer la place du contrôle " + it.label} onStep={d => upd(a => { a[si].items = move(a[si].items, ii, d); return a; })} /><span style={{ paddingTop: 4 }}>{ii + 1}</span></span>}
           <div style={{ minWidth: 0 }}>
             <button type="button" onClick={e => { e.stopPropagation(); setEd(it.id); setEdS(null); }} aria-label={"Modifier le contrôle " + it.label} style={{ border: "none", background: "transparent", padding: 0, textAlign: "left", fontFamily: T.font, fontSize: FZ.sm, fontWeight: 600, color: T.ink900, cursor: "pointer" }}>{it.label || "Contrôle sans nom"}</button>
             {it.opt && <span style={{ fontSize: 12, color: T.ink500 }}> · option, peut être sans objet</span>}

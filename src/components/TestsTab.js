@@ -19,6 +19,7 @@ import { DateChip, IconChip } from "./leadChips"; // v497
 import { SECTIONS, DEFAULT_TEST_CATALOG, setTestPeople, peopleOfPlan, setPlanPeople, catalogOf, testersOf, planOf, activeSections, selectedIds, toggleTest, setExtra, setNote, assignTester, unassignTester, setAssignDates, setAssignDays, effDays, runsOf, daysOf, effRange, findConflicts, assignmentsOf, dropTester, dropTestFromPlans, newId, packLanes, addDaysIso, mondayOf, testerOfEmail, doneIds, progressOf, TEST_STATUS, statusOf, statusByOf, setStatus, isForced, setForced } from "../testPlan";
 import { buildIcs, downloadIcs } from "../ics";
 import { usePointerDnD } from "../pointerDrag";
+import { OrderGrip, dropLine } from "./OrderGrip"; // v864
 import { DebugChecklistStep } from "./DebugChecklist";
 import { StepRail, StepHead, BookStep, TestsChecklistStep, SignPad, usePjBook } from "./TestFiche";
 import { vibRows, vibProgress, speedProgress } from "../testFiche";
@@ -1042,6 +1043,8 @@ function CatalogView({ doc, catalog, commit, testers = [] }) {
   const [edit, setEdit] = useState(null), [draft, setDraft] = useState({ name: "", obj: "" });
   const setSec = (k, list) => commit({ catalog: { ...catalog, [k]: list } });
   const move = (k, i, d) => { const l = [...catalog[k]]; const j = i + d; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; setSec(k, l); };
+  const moveTo = (k, from, to) => { if (from === to) return; const l = [...catalog[k]]; const [x] = l.splice(from, 1); l.splice(to, 0, x); setSec(k, l); }; // v864 : poignée ⋮⋮
+  const dnd = usePointerDnD();
   const open = t => { setEdit(t.id); setDraft({ name: t.name, obj: t.obj || "" }); };
   const done = (k, t) => { const name = draft.name.trim() || t.name; if (name !== t.name || draft.obj !== (t.obj || "")) setSec(k, catalog[k].map(x => x.id === t.id ? { ...x, name, obj: draft.obj } : x)); setEdit(null); };
   const remove = async (k, t) => { const prev = { catalog, plans: doc.plans || {} };
@@ -1088,12 +1091,12 @@ function CatalogView({ doc, catalog, commit, testers = [] }) {
           <button type="button" onClick={e => { e.stopPropagation(); move(k, i, 1); }} disabled={last} style={{ ...act, textDecoration: "none", opacity: last ? 0.35 : 1 }} aria-label={"Descendre le test " + t.name}>↓</button>
           <button type="button" onClick={e => { e.stopPropagation(); remove(k, t); }} style={act} aria-label={"Retirer le test " + t.name}>Retirer</button></span>;
         const objs = <span style={{ fontSize: 13, color: T.ink500, lineHeight: 1.5, whiteSpace: "pre-line" }}>{t.obj || <i style={{ fontStyle: "normal", color: T.ink300 }}>Pas d'objectif écrit</i>}</span>;
-        return (<div key={t.id} className="e-act-scope e-hov" onClick={() => open(t)} style={{ display: "grid", gridTemplateColumns: cols, gap: phone ? 4 : 14, padding: phone ? "10px 14px" : "10px 16px", borderTop: "1px solid " + T.line, alignItems: "start", cursor: "pointer" }}>
+        return (<div key={t.id} className="e-act-scope e-hov" data-order-row="1" {...(phone ? {} : dnd.dropProps("cat:" + t.id, d => d.k === k && d.id !== t.id, d => moveTo(k, d.i, i)))} onClick={() => open(t)} style={{ display: "grid", gridTemplateColumns: cols, gap: phone ? 4 : 14, padding: phone ? "10px 14px" : "10px 16px", borderTop: "1px solid " + T.line, alignItems: "start", cursor: "pointer", ...dropLine(dnd, "cat:" + t.id, i) }}>
           {phone ? <>
             <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}><span style={{ color: T.ink500, fontSize: 13, fontVariantNumeric: "tabular-nums" }}>{i + 1}</span><button type="button" onClick={e => { e.stopPropagation(); open(t); }} style={{ border: "none", background: "transparent", padding: 0, textAlign: "left", fontFamily: T.font, fontSize: FZ.sm, fontWeight: 600, color: T.ink900, cursor: "pointer" }}>{t.name}</button></div>
             {objs}<span style={{ fontSize: 12 }}>{people(t)}</span>{actions}</>
           : <>
-            <span style={{ textAlign: "right", color: T.ink500, fontSize: 13, fontVariantNumeric: "tabular-nums", paddingTop: 1 }}>{i + 1}</span>
+            <span style={{ display: "flex", justifyContent: "flex-end", alignItems: "flex-start", gap: 2, color: T.ink500, fontSize: 13, fontVariantNumeric: "tabular-nums", marginTop: -3 }}><OrderGrip dnd={dnd} payload={{ k, i, id: t.id }} label={"Changer la place du test " + t.name} onStep={d => move(k, i, d)} /><span style={{ paddingTop: 4 }}>{i + 1}</span></span>
             <button type="button" onClick={e => { e.stopPropagation(); open(t); }} aria-label={"Modifier le test " + t.name} style={{ border: "none", background: "transparent", padding: 0, textAlign: "left", fontFamily: T.font, fontSize: FZ.sm, fontWeight: 600, color: T.ink900, cursor: "pointer", alignSelf: "start" }}>{t.name}</button>
             {objs}<span style={{ fontSize: 13, color: T.ink900 }}>{people(t)}</span>{actions}</>}
         </div>); })}

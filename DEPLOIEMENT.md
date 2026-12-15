@@ -7770,3 +7770,9 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - `src/components/TestsTab.js` : `TL_SPAN`, Segmented « Période affichée » (ordinateur et tablette ; le téléphone reste à la semaine), `GridHead` sans ligne des jours au-delà de 30 jours.
 - Clé `localStorage` : `enogia_tl_span` (`2w`, `4w`, `3m`).
 - Pas fait : ordre des lignes par glisser ⋮⋮ (autre reste de la V758).
+
+## V864 — Tests : l’ordre par glisser
+
+- Demandé : « Oui, l’ordre » (dernier reste de l’audit V758 : poignée ⋮⋮ pour l’ordre).
+- `src/components/OrderGrip.js` (nouveau : `OrderGrip`, `dropLine`), `src/components/TestsTab.js` (`CatalogView` : `moveTo`), `src/components/ChecklistsView.js` (`DebugModelView` : `moveItemTo`, enregistré par « Enregistrer » comme avant).
+- Aucune clé `localStorage`.

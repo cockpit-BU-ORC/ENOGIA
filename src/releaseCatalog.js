@@ -2789,4 +2789,7 @@ export const RELEASE_CATALOG = [
   { v: "863", t: "Tests › Par testeur : 2 semaines, 4 semaines ou 3 mois", items: [
     ["Période", "TesterTimeline : Segmented « Période affichée » (TL_SPAN 10 / 20 / 65 jours ouvrés, localStorage enogia_tl_span, 4 sem. par défaut) ; en 3 mois l’en-tête ne garde que les semaines, les barres le n° sans « PJ », ‹ › avance de 4 semaines. Reste de l’audit V758."],
   ] },
+  { v: "864", t: "Tests : l’ordre par glisser", items: [
+    ["Poignée", "OrderGrip / dropLine (src/components/OrderGrip.js, usePointerDnD) : poignée ⋮⋮ au survol (e-act) dans Tests › Catalogue (tests d’une section) et Checklists › Checklist de debug (contrôles d’une section) ; glisser ou flèches haut / bas ; trait d’encre là où la ligne se pose ; ↑ ↓ gardés ; ordinateur et tablette (le téléphone garde ↑ ↓). Dernier reste de l’audit V758."],
+  ] },
 ];
