@@ -2428,3 +2428,13 @@ html, body { margin: 0; }
 .rai2-mod-act { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .rai2-ta { min-height: 64px; resize: vertical; line-height: 1.45; font-size: 15px; }
 @media (max-width: 700px) { .rai2 .rai2-in { font-size: 16px; } .rai2-ph-gal { width: 32px; height: 32px; } }
+
+/* v859 : cible au doigt (40 px sur écran tactile) pour les petits boutons qui le demandent (var(--e-tap, …)) */
+@media (pointer: coarse) { :root { --e-tap: 40px; } }
+/* v859 : Tests › Checklists › Vitesses au téléphone : une carte par point de mesure */
+@media (max-width: 700px) {
+  .e-vib-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; justify-content: stretch !important; }
+  .e-vib-grid .e-vib-h { display: none; }
+  .e-vib-grid > input:nth-of-type(3n+1) { grid-column: 1 / -1; margin-top: 8px; }
+  .e-vib-grid > button { grid-column: 1 / -1; }
+}

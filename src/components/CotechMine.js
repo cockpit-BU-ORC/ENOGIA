@@ -17,6 +17,6 @@ export function CotechMine({ me, z, onOpen }) {
       <span style={{ flex: 1, minWidth: 0, fontSize: FZ.sm, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{a.t}</span>
       {fl.length ? <Pill tone="bad">{fl[0]}</Pill> : <Pill tone={(ACT_ST[a.status] || ACT_ST.afaire)[1]}>{(ACT_ST[a.status] || ACT_ST.afaire)[0]}</Pill>}
       <span style={{ fontSize: FZ.xs, color: T.ink500, width: 40, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{fd(a.due) || "—"}</span></button>)}
-    <button type="button" onClick={onOpen} style={{ ...linkBtn(), alignSelf: "flex-start", marginTop: 4 }}>{L.length > n ? "Voir les " + L.length + " actions" : "Ouvrir la CoTech"}</button>
+    <button type="button" onClick={onOpen} style={{ ...linkBtn(), alignSelf: "flex-start", marginTop: 4, minHeight: "var(--e-tap, 24px)" }}>{L.length > n ? "Voir les " + L.length + " actions" : "Ouvrir la CoTech"}</button>
   </div>;
 }

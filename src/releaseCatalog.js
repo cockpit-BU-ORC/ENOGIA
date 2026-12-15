@@ -2772,4 +2772,8 @@ export const RELEASE_CATALOG = [
     ["Copie", "copyAdds(src, dst) : ajouts, retraits, noms recopiés sans rien remplacer ; ⋯ › « Copier les ajouts vers … » (machines du même projet, pjBase), avec « Annuler »."],
     ["Téléphone", "Passeport sans changement de page au glisser (isPhone) ; page du livre et machine ouverte gardées 30 min en sessionStorage (enogia_pb_page_<PJ>, enogia_pass_open, enogia_rai_room_<PJ>) ; galerie (input sans capture) pour les points, la caméra en direct et le lecteur de S/N ; lecteur de S/N en portrait (portraitLock : plein écran + orientation.lock, sinon vue tournée) et image gardée comme photo de la plaque."],
   ] },
+  { v: "859", t: "Téléphone et tablette, derniers détails", items: [
+    ["Relevé", "Relevé complet pl, pd, ll, tl (65 pages) : défauts réels corrigés ; check:audit n’alerte plus sur les fonds de fenêtre plein écran ni sur un élément collant de côté seulement."],
+    ["Corrections", "Vitesses (ChecklistsView, .e-vib-grid en cartes ≤ 700 px) ; touches de l’Écran atelier à 12 px au moins ; KPI › Capacité : pas à pas et liens à 40 px au doigt (--e-tap) ; « Ouvrir la CoTech » (CotechMine) à 40 px au doigt."],
+  ] },
 ];

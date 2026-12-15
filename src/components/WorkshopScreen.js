@@ -60,7 +60,7 @@ const Kpi = ({ v, l }) => <div style={{ flex: 1, minWidth: 0, background: T.card
       <div style={{ fontSize: u(24), color: T.ink500, fontWeight: 500 }}>{l}</div>
       <div style={{ fontSize: u(76), letterSpacing: "-0.02em", fontWeight: 500, lineHeight: 1.1, color: T.ink900, fontVariantNumeric: "tabular-nums", fontFamily: T.fontDisplay || T.font }}>{v}</div></div>;
 // v789 : touche de clavier dessinée (mode d'emploi du bas)
-const Key = ({ k }) => <kbd style={{ font: "500 " + u(17) + " " + (T.fontMono || "monospace"), color: T.ink900, background: T.card, border: "1px solid " + T.line, borderBottomWidth: u(3), borderRadius: u(6), padding: u(1) + " " + u(9) }}>{k}</kbd>;
+const Key = ({ k }) => <kbd style={{ font: "500 max(12px, " + u(17) + ") " + (T.fontMono || "monospace"), color: T.ink900, background: T.card, border: "1px solid " + T.line, borderBottomWidth: u(3), borderRadius: u(6), padding: u(1) + " " + u(9) }}>{k}</kbd>;
 // v350 (audit de performance) : défini hors du composant (sinon recréé et remonté à chaque rendu)
 export function WorkshopScreen({ data, onClose, darkMode, productionExclusions, closurePeriods }) {
   const [now, setNow] = useState(() => new Date());

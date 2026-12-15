@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v859",
+    date: "2026-12-15",
+    title: "V859 : téléphone et tablette, derniers détails",
+    items: [
+      { t: "Tests", d: "Au téléphone, les Vitesses de Tests › Checklists se lisent en une carte par point de mesure, sans dépasser de l’écran." },
+      { t: "KPI", d: "Dans Capacité, les boutons + / − et les liens se touchent facilement au doigt ; sur l’Écran atelier, les touches du clavier restent lisibles." },
+    ] },
+  {
     id: "2026-12-v858",
     date: "2026-12-15",
     title: "V858 : la RAI au téléphone, modifications et photos d’ensemble",

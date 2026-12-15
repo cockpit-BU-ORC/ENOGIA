@@ -220,8 +220,9 @@ function VibModelView({ doc, commit }) {
       <div style={{ fontSize: 13, color: T.ink500 }}>Étape de la checklist de debug : la vitesse en rpm est figée (affichée), le testeur saisit la vibration relevée ; au-dessus de la limite, la ligne passe en rouge.</div></div>
       {dirty ? <button type="button" style={themeBtn("pri", "sm")} onClick={save}>Enregistrer</button> : <span style={{ fontSize: 13, color: T.ink500 }}>Enregistré</span>}</div>{/* v758 : « Enregistré » est un état, pas un bouton */}
     {msg && <div role="status" style={{ fontSize: FZ.sm, fontWeight: 600, color: /échoué/.test(msg) ? T.red600 : T.emerald600 }}>{msg}</div>}
-    <div style={{ display: "grid", gridTemplateColumns: "minmax(120px,320px) minmax(90px,150px) minmax(90px,150px) auto", justifyContent: "start", gap: 6, alignItems: "center" }}>
-      {["Point de mesure", "Vitesse figée (rpm)", "Limite de vibrations", ""].map(h => <div key={h} style={{ fontSize: 12, color: T.ink500 }}>{h}</div>)}
+    {/* v859 : au téléphone, une carte par point de mesure (la grille dépassait de 7 px) — .e-vib-grid, styles.css */}
+    <div className="e-vib-grid" style={{ display: "grid", gridTemplateColumns: "minmax(120px,320px) minmax(90px,150px) minmax(90px,150px) auto", justifyContent: "start", gap: 6, alignItems: "center" }}>
+      {["Point de mesure", "Vitesse figée (rpm)", "Limite de vibrations", ""].map(h => <div key={h} className="e-vib-h" style={{ fontSize: 12, color: T.ink500 }}>{h}</div>)}
       {rows.map((r, i) => <React.Fragment key={r.id}>
         <input value={r.label} onChange={e => upd(i, { label: e.target.value })} aria-label="Point de mesure" style={field} />
         <input value={r.freq} onChange={e => upd(i, { freq: e.target.value })} placeholder="ex. 30 000 rpm" aria-label={"Vitesse figée (rpm) : " + r.label} style={field} />

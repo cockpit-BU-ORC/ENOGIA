@@ -7731,3 +7731,13 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - `src/prodOrcSerial.js`, `src/portraitLock.js` (+ test) : lecteur de S/N en portrait (Android : plein écran et verrouillage ; iPhone : vue tournée, non essayé sur un appareil), « Galerie », image gardée comme photo de la plaque. `RaiLiveCam.js` : « Depuis la galerie » (plusieurs photos).
 - La copie PJ461-2 → PJ461-3, -4, -5 n’est pas faite par script : après déploiement, RAI de PJ461-2 › ⋯ › « Copier les ajouts vers … » (avec « Annuler »).
 - Clés `sessionStorage` : `enogia_pass_open`, `enogia_pb_page_<PJ>`, `enogia_rai_room_<PJ>`.
+
+## V859 — Téléphone et tablette, derniers détails
+
+- Demandé : « Lot suivant » (après la série téléphone) : relevé complet `node scripts/audit/run.js pl,pd,ll,tl` sur les 65 pages, puis corrections.
+- `src/components/ChecklistsView.js` + `src/styles.css` (`.e-vib-grid`) : Vitesses en cartes au téléphone (dépassait de 7 px).
+- `src/components/WorkshopScreen.js` : touches du clavier à 12 px au moins (11,9 px au téléphone).
+- `src/components/KpiCapacite.js`, `src/components/CotechMine.js`, `src/styles.css` (`--e-tap` = 40 px sur écran tactile) : cibles au doigt.
+- `scripts/audit/crawl.js` : le repère « hauteur » ignore les fonds de fenêtre plein écran et les éléments collants de côté seulement.
+- Restent signalés à tort : couverture de la fiche de tests (texte sur la teinte de la couverture), coches transparentes des cases non cochées (Livrables).
+- Aucune clé `localStorage`.
