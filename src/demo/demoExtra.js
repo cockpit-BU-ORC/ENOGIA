@@ -7,6 +7,7 @@ import { setCashinDoc, getCashinDoc } from "../cashinLink";
 import { T } from "../theme";
 import { DEMO_ROWS, DEMO_COMMENTS, DEMO_PROGRESS, DEMO_TESTS, DEMO_CASHIN } from "./demoData";
 import { LoginScreen } from "../components/LoginScreen";
+import { OfflineLoginSetup } from "../components/OfflineLoginSetup"; // v869
 import { Btn } from "../components/SharedUI";
 import { CodirDialog } from "../components/CodirReport";
 import { testReportHtml } from "../testReport";
@@ -143,6 +144,8 @@ export const EXTRA_PAGES = [
   { id: "demandes", label: "Demandes", Render: Demandes, expect: ["On me demande", "Plaque CE absente"] },
   { id: "login", label: "Connexion", Render: LoginScreen, expect: [] },
   { id: "login-wrong", label: "Connexion · compte refusé", Render: () => <LoginScreen demoWrong="prenom.nom@gmail.com" />, expect: ["Choisir un autre compte"] }, // v709 (audit L6), v733
+  { id: "login-offline", label: "Connexion · sans internet", Render: () => <LoginScreen demoOffline={{ name: "Camille Durand", email: "camille.durand@exemple.fr", hello: true, fails: 0, left: 5, expired: false, expires: Date.now() + 5 * 86400000 }} />, expect: ["Se connecter avec mon code"] }, // v869
+  { id: "login-offline-setup", label: "Connexion sans internet · activation", Render: () => <OfflineLoginSetup user={{ uid: "demo-galerie", email: "camille.durand@exemple.fr", displayName: "Camille Durand", metadata: { lastSignInTime: new Date().toUTCString() } }} onClose={() => {}} />, expect: ["Activer sur cet appareil"] }, // v869
   { id: "login-run", label: "Connexion · cycle en marche", Render: () => <LoginScreen demoRun={1} />, expect: ["La source chaude arrive"] }, // v450
   { id: "login-welcome", label: "Connexion · bienvenue et chargement", Render: () => <LoginScreen welcome="Camille Durand" loads={[{ l: "Session ouverte", ok: true }, { l: "Planning", ok: true, v: "42 PJ en cours" }, { l: "Tests et bancs", ok: true }, { l: "Votre accueil", ok: false }]} />, expect: ["Bonjour Camille", "Votre accueil"] }, // v733
   { id: "login-open", label: "Connexion · ouverture sur l'accueil", Render: LoginOpen, expect: ["Rejouer"] }, // v733

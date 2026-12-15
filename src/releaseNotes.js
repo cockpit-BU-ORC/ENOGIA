@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v869",
+    date: "2026-12-15",
+    title: "V869 : se connecter sans internet",
+    items: [
+      { t: "Connexion", d: "Menu de votre compte › « Connexion sans internet » : choisissez un code sur votre appareil (avec du réseau). Sans internet, l’écran de connexion vous le demandera, ou Windows Hello / l’empreinte." },
+      { t: "Connexion", d: "Valable 7 jours après votre dernière connexion Google ; au 5e code faux, les données de l’appareil sont effacées." },
+    ] },
+  {
     id: "2026-12-v868",
     date: "2026-12-15",
     title: "V868 : livret et livrables plus lisibles",

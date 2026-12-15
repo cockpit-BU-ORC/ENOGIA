@@ -2810,4 +2810,9 @@ export const RELEASE_CATALOG = [
     ["Livret", "inkTone (theme.js) : couleur de famille foncée vers l’encre jusqu’à 3:1 pour le grand numéro d’étape (TestFiche, CheckList ; 2,4:1 avant) ; traits de la frise des étapes : zone de clic 24 px (40 au doigt), data-hit + --hy dans styles.css."],
     ["Livrables", "LivrablesProduit : <small> de l’auteur à 12 px (10,8 px par défaut du navigateur)."],
   ] },
+  { v: "869", t: "Connexion sans internet (code personnel, Windows Hello / empreinte)", items: [
+    ["Module", "src/offlineLogin.js (testé) : weakCode (6 à 12 chiffres, suites, répétitions, miroirs, dates, codes courants refusés), empreinte PBKDF2-SHA-256 calibrée à ~1 s (calibrate, 200 000 itérations au moins), essai compté avant le calcul, 5 codes faux → wipeDevice, 7 jours après lastSignInTime, authGate (signout / soft / in), WebAuthn de l’appareil vérifié par sa signature (helloEnroll / helloOpen, derToRaw)."],
+    ["Écrans", "OfflineLoginSetup (menu du compte : activer, changer le code, Windows Hello, désactiver) ; OfflineLoginPanel dans l’écran de connexion quand il n’y a pas d’internet ou que Google ne répond pas ; « Effacer de cet appareil » en ligne."],
+    ["App", "appareil activé : « Se déconnecter », minuit et la déconnexion du jour gardent la session (enogia_soft_out) ; un autre compte efface l’activation (forgetOther) ; sans activation, rien ne change. offline.js : wipeDevice."],
+  ] },
 ];

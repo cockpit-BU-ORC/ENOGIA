@@ -7,6 +7,9 @@ import { NavIcon, Hl, Btn } from "./SharedUI";
 import { SITE_NAME, SITE_SCOPE, SITE_TAGLINE } from "../siteName";
 import { lazyPage } from "../chunkReload";
 import { paperStyle } from "../pageBackdrop";
+import { offlineChoice, softUid, clearSoft, forget as forgetOffline } from "../offlineLogin"; // v869 : connexion sans internet
+import { OfflineLoginPanel } from "./OfflineLoginPanel";
+import { wipeDevice, signOutClean } from "../offline";
 
 export const ROBOTO="'Satoshi',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif"; // v177 : Satoshi (nom de constante conservé)
 
@@ -86,7 +89,13 @@ export function AuthWait() {
 // v733 (maquette v735, T1 à T4) : l'accueil est déjà monté derrière ; quand tout est chargé (au moins 1,2 s, au plus 6 s), les textes et
 // la colonne de connexion s'effacent, puis le centre du cadran s'ouvre et s'agrandit jusqu'à remplir l'écran (760 ms, lent-rapide-lent) ;
 // le cycle avance un peu (× 1,5) et l'accueil recule de 6 % à sa place. Moins de mouvement demandé : fondu de 150 ms.
-export function LoginScreen({ welcome, loads, onDone, demoRun, demoWrong }){
+export function LoginScreen({ welcome, loads, onDone, demoRun, demoWrong, demoOffline, onUnlock }){
+  // v869 : sans internet (ou quand Google ne répond pas), la session gardée sur un appareil activé s'ouvre par le code / Windows Hello
+  const [net,setNet]=useState(()=>typeof navigator==="undefined"||navigator.onLine!==false);
+  const [netFail,setNetFail]=useState(false);
+  useEffect(()=>{const on=()=>{setNet(true);setNetFail(false);},off=()=>setNet(false);window.addEventListener("online",on);window.addEventListener("offline",off);return()=>{window.removeEventListener("online",on);window.removeEventListener("offline",off);};},[]);
+  const kept=demoOffline||(!welcome&&auth.currentUser?offlineChoice(auth.currentUser):null);
+  const showOff=!!kept&&(!net||netFail||!!demoOffline);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [wrong,setWrong]=useState(demoWrong||""); // v709 (audit L6) : adresse refusée (hors @enogia.com)
@@ -102,13 +111,16 @@ export function LoginScreen({ welcome, loads, onDone, demoRun, demoWrong }){
   const [tap,setTap]=useState("");
   const finish=async sign=>{
     try{
+      const prevUid=softUid();
       const result=await sign();
       const email=result.user.email||"";
+      if(prevUid&&result.user.uid===prevUid&&email.toLowerCase().endsWith("@"+ALLOWED_EMAIL_DOMAIN)){clearSoft();if(onUnlock)onUnlock();} // v869 : même compte, session gardée → nouvelle connexion Google
       if(!email.toLowerCase().endsWith("@"+ALLOWED_EMAIL_DOMAIN)){
         await signOut(auth);
         setError("");setWrong(email);
       }
     }catch(e){
+      if(e&&e.code==="auth/network-request-failed")setNetFail(true); // v869 : Google ne répond pas → connexion sans internet proposée
       if(!(e && e.code==="auth/popup-closed-by-user")){
         console.error(e);
         setError(e&&e.code==="auth/popup-blocked"?"La fenêtre de connexion a été bloquée par le navigateur. Autorisez les fenêtres pour ce site, puis réessayez.":"La connexion n'a pas abouti. Vérifiez votre réseau et réessayez.");
@@ -119,7 +131,7 @@ export function LoginScreen({ welcome, loads, onDone, demoRun, demoWrong }){
   const openWindow=()=>{cancelOneTap();setBusy(true);setError("");setWrong("");setTap("");finish(()=>signInWithPopup(auth,googleProvider));};
   const handleGoogleSignIn=async ()=>{
     setBusy(true);setError("");setWrong("");setTap("wait");
-    if(!(await loadGsi())){setTap("gone");setBusy(false);return;}
+    if(!(await loadGsi())){setTap("gone");setBusy(false);if(typeof navigator!=="undefined"&&navigator.onLine===false)setNetFail(true);return;}
     oneTap({clientId:GOOGLE_CLIENT_ID,hd:ALLOWED_EMAIL_DOMAIN,onCredential:jwt=>finish(()=>signInWithCredential(auth,GoogleAuthProvider.credential(jwt))),onGone:()=>{setTap("gone");setBusy(false);}});
   };
   // v733 (T3) : la durée suit le chargement — au moins 1,2 s, 300 ms après la dernière ligne cochée, au plus 6 s
@@ -181,6 +193,8 @@ export function LoginScreen({ welcome, loads, onDone, demoRun, demoWrong }){
         </>:<>
           <h1 style={titleS}>{SITE_NAME} <Hl style={{whiteSpace:"nowrap"}}>{SITE_SCOPE}</Hl></h1>
           <p style={subS}>{SITE_TAGLINE}</p>
+          {showOff?<OfflineLoginPanel choice={kept} user={auth.currentUser} demo={!!demoOffline} onUnlock={()=>{if(onUnlock)onUnlock();}} onWipe={()=>{if(!demoOffline)wipeDevice();}}/>:<>
+          {!net&&<div role="status" style={{...alertS,borderLeftColor:T.ink500}}>Pas d'internet : la connexion Google est impossible. La connexion sans internet s'active depuis le menu de votre compte, avec du réseau.</div>}
           <button type="button" onClick={wrong?openWindow:handleGoogleSignIn} disabled={busy} aria-busy={busy} className="enogia-btn-tap e-login-go"
             style={{marginTop:28,width:"100%",maxWidth:380,minHeight:48,display:"flex",alignItems:"center",justifyContent:"center",gap:12,background:T.ink900,color:T.card,border:"none",borderRadius:10,padding:"10px 16px",fontFamily:T.font,fontSize:15,fontWeight:600,cursor:busy?"progress":"pointer"}}>
             {busy?<span aria-hidden="true" style={{width:16,height:16,borderRadius:"50%",border:"2px solid "+T.ink500,borderTopColor:T.card,display:"inline-block",animation:"enogiaSpin .8s linear infinite"}}/>:G}
@@ -191,6 +205,8 @@ export function LoginScreen({ welcome, loads, onDone, demoRun, demoWrong }){
           {wrong&&<div role="alert" style={alertS}><div style={{color:T.red600,fontWeight:600,marginBottom:2}}>Ce compte n'ouvre pas le Cockpit</div>Vous avez choisi <b style={{fontWeight:600,color:T.ink900,wordBreak:"break-all"}}>{wrong}</b>. Seules les adresses @{ALLOWED_EMAIL_DOMAIN} sont acceptées.</div>}
           {error&&<div role="alert" style={alertS}>{error}</div>}
           <div style={{display:"flex",gap:8,marginTop:12,maxWidth:380,fontSize:FZ.sm,color:T.ink500,lineHeight:1.5}}><span style={{flex:"none",marginTop:2,display:"inline-flex"}}><NavIcon name="lock" size={15}/></span><span>{!busy&&!wrong&&!error?"Le cycle démarre avec votre connexion. ":""}Comptes @{ALLOWED_EMAIL_DOMAIN} · la session se ferme chaque soir à minuit</span></div>
+          {kept&&net&&!netFail&&!demoOffline&&<div style={{marginTop:10,maxWidth:380,fontSize:FZ.sm,color:T.ink500,lineHeight:1.5}}>Session de {kept.name} gardée sur cet appareil pour la connexion sans internet. <button type="button" onClick={()=>{forgetOffline();signOutClean();}} style={{border:"none",background:"transparent",padding:"4px 0",minHeight:24,color:T.accentInk,fontFamily:T.font,fontSize:FZ.sm,fontWeight:500,cursor:"pointer",textDecoration:"underline"}}>Effacer de cet appareil</button></div>}
+          </>}
         </>}
       </section>
       <section aria-label="Cycle ORC" className="e-login-cyc" style={{minWidth:0,position:"relative",overflow:"hidden",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:14,padding:"16px clamp(8px,2vw,28px) 28px"}}>

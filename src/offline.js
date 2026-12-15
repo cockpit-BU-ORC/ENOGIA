@@ -7,6 +7,7 @@ import { clearIndexedDbPersistence, terminate, waitForPendingWrites } from "fire
 import { signOut } from "firebase/auth";
 import { db, auth, PERSISTENT_CACHE } from "./firebase";
 import { mustClearCache } from "./cacheUser";
+import { forget as forgetOffline } from "./offlineLogin"; // v869
 
 export const CACHE_UID_KEY = "enogia_cache_uid";
 export const isOffline = () => typeof navigator !== "undefined" && navigator.onLine === false;
@@ -32,6 +33,14 @@ export async function signOutClean(confirm) {
   await signOut(auth);
   if (PERSISTENT_CACHE) { try { await terminate(db); await clearIndexedDbPersistence(db); } catch (e) { /* autre onglet ouvert */ } window.location.reload(); }
   return true;
+}
+// v869 : 5 codes faux à la connexion sans internet — la session et les données de l'appareil sont effacées (sans attendre l'envoi)
+export async function wipeDevice() {
+  forgetOffline();
+  try { localStorage.removeItem(CACHE_UID_KEY); } catch (e) { /* rien */ }
+  try { await signOut(auth); } catch (e) { /* rien */ }
+  if (PERSISTENT_CACHE) { try { await terminate(db); await clearIndexedDbPersistence(db); } catch (e) { /* autre onglet ouvert */ } }
+  window.location.reload();
 }
 // retour du réseau : résout quand les modifications en attente sont parties (au plus 30 s)
 export const flushPending = () => withTimeout(waitForPendingWrites(db), 30000);

@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { db, auth, ALLOWED_EMAIL_DOMAIN } from "./firebase";
 import { cacheForUser, signOutClean, flushPending, isOffline } from "./offline"; // v714 : mode atelier hors ligne
+import { authGate, forgetOther, enrolledFor, softOut } from "./offlineLogin"; // v869 : connexion sans internet
 import { setResolved as setCommentResolved, peopleOptions, userKey, chefAccount, withChef, lc as lcMention } from "./mentions";
 import { profileOf, pjsOfProfile } from "./profiles";
 import { PlanSwitch } from "./components/PlanSwitch";
@@ -106,7 +107,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-12-15-v868-releve-fenetres";
+const APP_BUILD_VERSION = "2026-12-15-v869-connexion-sans-internet";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps -- une seule fois, au montage
@@ -123,12 +124,14 @@ export default function App(){
     const unsub=onAuthStateChanged(auth,async user=>{
       // v179 : déconnexion forcée chaque jour (demandé) — une session ouverte un autre jour que celui-ci est fermée.
       // lastSignInTime ne change qu'à une vraie connexion (pas au rafraîchissement du jeton) : c'est donc bien « connecté aujourd'hui ».
-      const signedDay=user&&user.metadata&&user.metadata.lastSignInTime?new Date(user.metadata.lastSignInTime).toDateString():null;
+      // v869 : authGate (offlineLogin.js) — sans activation : déconnexion du jour comme avant ; appareil activé : session gardée ("soft"), l'écran de connexion la redemande (Google, ou code sans internet)
+      if(user)forgetOther(user.uid);
       // v714 : jamais hors ligne (des modifications attendent peut-être le réseau, elles partiraient sans compte)
-      if(user&&signedDay&&signedDay!==new Date().toDateString()&&!isOffline()){signOut(auth);setCurrentUser(null);setAuthChecked(true);return;}
+      const gate=authGate(user,isOffline());
+      if(gate==="signout"){signOut(auth);setCurrentUser(null);setAuthChecked(true);return;}
       if(user&&user.email&&user.email.toLowerCase().endsWith("@"+ALLOWED_EMAIL_DOMAIN)){
         if(!(await cacheForUser(user.uid)))return; // v714 : autre compte sur cet appareil → cache vidé (la page se recharge au besoin)
-        setCurrentUser(user);
+        setCurrentUser(gate==="soft"?null:user); // v869 : session gardée → écran de connexion
       }else{
         if(user)signOut(auth); // compte connecté mais hors domaine autorisé : on déconnecte
         setCurrentUser(null);
@@ -141,7 +144,7 @@ export default function App(){
   useEffect(()=>{
     if(!currentUser)return;
     const now=new Date(),midnight=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1,0,0,5);
-    let t;const out=()=>{if(isOffline()){t=setTimeout(out,60000);return;}signOut(auth);}; // v714 : hors ligne, on attend le réseau
+    let t;const out=()=>{if(enrolledFor(currentUser.uid)){softOut(currentUser.uid);setCurrentUser(null);return;} /* v869 : appareil activé : session gardée */ if(isOffline()){t=setTimeout(out,60000);return;}signOut(auth);}; // v714 : hors ligne, on attend le réseau
     t=setTimeout(out,Math.max(1000,midnight-now));
     return()=>clearTimeout(t);
   },[currentUser]);
@@ -1263,7 +1266,7 @@ export default function App(){
   // v733 (maquette v735, T1 à T4) : l'écran de connexion est un calque au-dessus du site ; après la connexion il reste en place (le cycle
   // ne repart pas de zéro) pendant que l'accueil se monte derrière, coche ce qui se charge, puis s'ouvre par le cadran sur l'accueil.
   const loginLoads=justLoggedIn?[{l:"Session ouverte",ok:true},{l:"Planning",ok:!loading,v:dataWithOverrides.filter(r=>r&&r.pj&&r.etat!=="SLOT_LIBRE"&&r.etat!=="SHIPPED").length+" PJ en cours"},{l:"Tests et bancs",ok:testsLoaded||!canSeeTests},{l:"Votre accueil",ok:overridesLoaded}]:undefined;
-  const loginLayer=<div className="e-login-layer"><LoginScreen welcome={justLoggedIn?(authorName||" "):undefined} loads={loginLoads} onDone={justLoggedIn?endLogin:undefined}/></div>;
+  const loginLayer=<div className="e-login-layer"><LoginScreen welcome={justLoggedIn?(authorName||" "):undefined} loads={loginLoads} onDone={justLoggedIn?endLogin:undefined} onUnlock={()=>{if(auth.currentUser)setCurrentUser(auth.currentUser);}}/></div>;
   if(!loggedIn) return <>{loginLayer}</>;
   // Fond flouté réel (demandé explicitement : "un transparent flou ... la vision en flou derrière
   // de la première page") plutôt qu'un fond plat à formes décoratives : l'écran de connexion reste
@@ -1428,7 +1431,7 @@ export default function App(){
           {currentUser&&<div className="enogia-hide-phone" style={{width:1,height:22,background:T.line}}/>}
           {currentUser&&<button onClick={()=>setNavPal(true)} title="Aller à… (Ctrl K)" aria-label="Aller à… (Ctrl K)" style={{display:"inline-flex",alignItems:"center",justifyContent:"center",width:32,height:32,padding:0,border:"1px solid transparent",borderRadius:8,cursor:"pointer",background:"transparent",color:T.ink500}} onMouseEnter={e=>{e.currentTarget.style.background=T.surfaceAlt;e.currentTarget.style.color=T.ink900;}} onMouseLeave={e=>{e.currentTarget.style.background="transparent";e.currentTarget.style.color=T.ink500;}}><NavIcon name="search" size={18}/></button>}
           {currentUser&&<MentionBell closeKey={view+"|"+(calSel||"")} panel={bell=><React.Suspense fallback={null}><InboxPage popup bell={bell} me={mentionCtx.me} comments={comments} data={dataWithOverrides} resolveComment={resolveComment} canSeePrivate={pinOk} onOpen={(pj,tab)=>{setCalDay(null);setCalTab(tab||"resume");setCalSel(pj);}} actions={inboxActions} assignments={myNewAssign} onSeenAssign={seeAssign} onOpenTests={pj=>{setTestsSub("semaine");if(pj)setTestsFocus({pj,n:Date.now()});setView("tests");}} video={tutoOn?tutoCfg:null} onOpenVideo={()=>setTutoOpen(true)} pjChanges={myPjChanges} onSeenPjChanges={seePjChanges} onOpenChanges={()=>setView("changes")}/></React.Suspense>} extra={inboxActions.reduce((a,x)=>a+(x.n||1),0)} actions={inboxActions} pjChanges={myPjChanges} onSeenPjChanges={seePjChanges} onOpenChanges={()=>setView("changes")} video={tutoOn?tutoCfg:null} onOpenVideo={()=>setTutoOpen(true)} assignments={myNewAssign} onSeenAssign={seeAssign} onOpenTests={()=>setView("tests")} comments={comments} me={mentionCtx.me} data={dataWithOverrides} resolveComment={resolveComment} canSeePrivate={pinOk} onOpen={(pj,tab)=>{setCalDay(null);setCalTab(tab||"resume");setCalSel(pj);}}/>} {/* v270 (demandé : « quand on clique sur une notification de commentaire, ouvrir la fiche pop-up à l’endroit des commentaires ») */}
-          {currentUser&&<UserChip user={currentUser} onSignOut={()=>signOutClean(()=>askConfirmRai({title:"Se déconnecter hors ligne ?",message:"Les modifications faites sans réseau n'ont peut-être pas encore été envoyées : en vous déconnectant maintenant, elles seront perdues.",confirmLabel:"Se déconnecter",danger:true}))} role={isOwner?"Super admin":accMe?null:pinOk?"Admin":null}/>}
+          {currentUser&&<UserChip user={currentUser} onSignOut={()=>enrolledFor(currentUser.uid)?(softOut(currentUser.uid),setCurrentUser(null)) /* v869 */:signOutClean(()=>askConfirmRai({title:"Se déconnecter hors ligne ?",message:"Les modifications faites sans réseau n'ont peut-être pas encore été envoyées : en vous déconnectant maintenant, elles seront perdues.",confirmLabel:"Se déconnecter",danger:true}))} role={isOwner?"Super admin":accMe?null:pinOk?"Admin":null}/>}
         </div>
       </div>
 

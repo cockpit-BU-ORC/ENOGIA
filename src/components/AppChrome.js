@@ -8,6 +8,8 @@ import { betaCopyPlan, fallbackIds, orcCopyPlan, stripMedia, orcCopyColls } from
 import { ORC_COLLS, orcCollName } from "../prodOrcSafe";
 import { NavIcon } from "./SharedUI";
 import { askConfirm } from "../confirm";
+import { OfflineLoginSetup } from "./OfflineLoginSetup"; // v869 : connexion sans internet
+import { enrolledFor } from "../offlineLogin";
 
 // Bandeau de la version bêta + copie « production → bêta » (écrase les données de la bêta, jamais celles de la production).
 export function BetaBanner({canCopy}){
@@ -60,6 +62,7 @@ export function BetaBanner({canCopy}){
 // sous quel compte on est, avec un accès direct à la déconnexion. ──
 export function UserChip({user,onSignOut,role}){
   const [open,setOpen]=useState(false);
+  const [offSet,setOffSet]=useState(false);
   const ref=React.useRef(null);
   useEffect(()=>{
     const onClick=e=>{if(ref.current&&!ref.current.contains(e.target))setOpen(false);};
@@ -69,7 +72,8 @@ export function UserChip({user,onSignOut,role}){
   const name=user.displayName||user.email;
   const initial=(name||"?").trim().charAt(0).toUpperCase();
   return(<div ref={ref} style={{position:"relative"}}>
-    <button onClick={()=>setOpen(o=>!o)} style={{display:"flex",alignItems:"center",gap:8,background:T.surfaceAlt,border:"none",borderRadius:999,padding:"4px 12px 4px 6px",cursor:"pointer",color:T.ink900}}>
+    {offSet&&<OfflineLoginSetup user={user} onClose={()=>setOffSet(false)}/>}
+    <button onClick={()=>setOpen(o=>!o)} aria-haspopup="menu" aria-expanded={open} style={{display:"flex",alignItems:"center",gap:8,background:T.surfaceAlt,border:"none",borderRadius:999,padding:"4px 12px 4px 6px",cursor:"pointer",color:T.ink900}}>
       <span style={{width:26,height:26,borderRadius:"50%",background:T.teal500,color:inkOn(T.teal500),display:"flex",alignItems:"center",justifyContent:"center",fontSize:FZ.sm,fontWeight:600,flexShrink:0}}>{initial}</span>
       <span className="enogia-user-name" style={{fontSize:FZ.sm,fontWeight:600,maxWidth:160,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",color:T.ink900}}>{name}</span>
     </button>
@@ -79,6 +83,7 @@ export function UserChip({user,onSignOut,role}){
         <div style={{fontSize:FZ.xs,color:T.ink500,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{user.email}</div>
         {role&&<div style={{marginTop:4,display:"inline-block",fontSize:FZ.xs,fontWeight:500,color:role==="Super admin"?T.onFill:T.teal600,background:role==="Super admin"?T.teal500:T.teal100,borderRadius:999,padding:"1px 8px"}}>{role}</div>}
       </div>
+      <button type="button" onClick={()=>{setOpen(false);setOffSet(true);}} aria-haspopup="dialog" style={{width:"100%",display:"flex",alignItems:"center",gap:8,background:"none",border:"none",borderRadius:8,padding:"8px 8px",fontSize:FZ.sm,fontWeight:500,color:T.ink900,cursor:"pointer",textAlign:"left"}} className="e-hov"><NavIcon name="wifiOff" size={16}/>Connexion sans internet{enrolledFor(user.uid)?<span style={{marginLeft:"auto",fontSize:FZ.xs,color:T.ink500,fontWeight:500}}>activée</span>:null}</button>
       <button onClick={onSignOut} style={{width:"100%",display:"flex",alignItems:"center",gap:8,background:"none",border:"none",borderRadius:8,padding:"8px 8px",fontSize:FZ.sm,fontWeight:600,color:T.red500,cursor:"pointer",textAlign:"left"}}><NavIcon name="logout" size={15}/>Se déconnecter</button>
     </div>}
   </div>);

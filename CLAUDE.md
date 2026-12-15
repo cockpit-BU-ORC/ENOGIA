@@ -59,6 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- la connexion sans internet passe par `src/offlineLogin.js` (testé) : jamais le code gardé, seulement son empreinte ; toute déconnexion d’un appareil activé passe par `softOut` (session gardée), sinon par `signOutClean` ; 5 codes faux → `wipeDevice` ; une nouvelle façon de se connecter ne contourne pas `authGate`. (V869)
 - une couleur de donnée écrite en texte sur la carte passe par `inkTone(couleur)` (≥ 3:1 pour un grand chiffre, `inkTone(c, 4.5)` pour un texte courant) ; un `<small>` porte sa taille (12 px), jamais celle du navigateur. (V868)
 - un bouton qui ouvre un menu ou une fenêtre porte `aria-haspopup` (ou `aria-expanded`) pour être relevé ; une fin de lot qui touche des menus se vérifie par `AUDIT_POPUPS=1 node scripts/audit/run.js pl,dl` (aucune « fenêtre · … sort de l’écran »). (V867)
 - l’ordre d’une liste qui se range à la main se change par `OrderGrip` (poignée ⋮⋮ au survol, glisser ou flèches) et `dropLine` ; les flèches ↑ ↓ restent au téléphone. (V864)
@@ -309,12 +310,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V869** : **Connexion sans internet** : code personnel (ou Windows Hello / empreinte) activé appareil par appareil ; 6 chiffres au moins, ~1 s par essai, 5 erreurs = appareil vidé, 7 jours après la dernière connexion Google.
 - **V868** : **Relevé d’écran** : fenêtres ouvertes depuis une ligne relevées aussi ; numéro d’étape du livret lisible (`inkTone`), traits d’étapes plus faciles à toucher, auteur des livrables en 12 px.
 - **V867** : **Relevé d’écran** : menus et fenêtres relevés aussi (`AUDIT_POPUPS=1`) ; filtre de colonne et cloche de Production ORC gardés dans l’écran.
 - **V866** : **Achats / Appro** : au téléphone, les cartes d’une fiche se filtrent (à suivre, en retard, toutes).
 - **V865** : **Téléphone** : période et légende du Gantt dans ⋯, turbines prêtes en une ligne, menu ⋯ posé en bas de l’écran.
 - **V864** : **Tests** : poignée ⋮⋮ au survol dans le Catalogue et la checklist de debug pour changer l’ordre en glissant (ou flèches au clavier).
-- **V863** : **Tests › Par testeur** : période au choix (2 sem., 4 sem., 3 mois, gardée) ; en 3 mois, semaines seules en tête et ‹ › par 4 semaines.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).
