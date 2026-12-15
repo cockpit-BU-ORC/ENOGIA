@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V859** : **Téléphone et tablette** : relevé complet des 65 pages (droit, sombre, couché, tablette) ; Vitesses en cartes, touches de l’Écran atelier à 12 px, cibles de KPI › Capacité et de la CoTech à 40 px au doigt.
 - **V858** : **RAI** : Modifications (texte + photos) et Photos d’ensemble ; étapes de l’inspection visuelle modifiables ; désignations proposées d’après les autres RAI ; copie des ajouts vers les machines du projet ; téléphone : plus de page tournée au glisser, retour sur la RAI après l’appareil photo, galerie, lecteur de S/N en portrait.
 - **V857** : **Téléphone couché et sombre** : barre du haut d’une ligne qui se cache, zones qui défilent à la hauteur de l’écran sous 500 px ; libellés gris lisibles en sombre (accesseurs) ; relevé `ll` dans `check:audit`.
 - **V856** : **Galerie** : avec `?demo`, cache Firestore en mémoire ; plus d’erreur « INTERNAL ASSERTION FAILED » quand la galerie est ouverte dans plusieurs cadres.

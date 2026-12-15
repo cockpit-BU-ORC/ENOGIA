@@ -276,6 +276,9 @@ export function moveTurbine(S, M, old, nv) {
   return { turbine: t, msg };
 }
 
+// v865 : écran de téléphone (≤ 700 px), lu au rendu
+const isPhoneW = () => { try { return !!(window.matchMedia && window.matchMedia("(max-width: 700px)").matches); } catch (e) { return false; } };
+
 /* ---------- Pièces consommées par la gamme (stock « pieces » au statut "stock") ---------- */
 // k : mots recherchés dans « désignation + référence » de la ligne de stock (sans accents, en minuscules).
 const NEEDS = {
@@ -1181,6 +1184,7 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
   const BLOCK_L = { accueil: { pretes: "Turbines prêtes", sansroue: "Testées sans roue", roues: "Roues équilibrées", injecteurs: "Injecteurs", vision: "Dates prévisionnelles des prochaines turbines", charge: "Charge de l'équipe", retards: "Retards et blocages", bilan: "Reconditionnés et rebuts", livr: "Turbines livrées" }, planning: { pieces: "Appro, contrôle qualité et non-conformités", turbines: "Turbines", reco: "Turbines reconditionnées", arbres: "Arbres", roues: "Roues à équilibrer" },
     stocks: { roues: "Roues équilibrées", injecteurs: "Injecteurs", stock: "Pièces en stock" } };
   const ORDER_KEY = "enogia_prodturb_order";
+  const [readyOpen, setReadyOpen] = useState(false); // v865 : au téléphone, les turbines prêtes en une ligne, détail au toucher
   const [arrange, setArrange] = useState(false); // v763 : flèches d'ordre seulement avec « Modifier la page »
   const [blockOrder, setBlockOrder] = useState(() => { try { return JSON.parse(localStorage.getItem(ORDER_KEY) || "{}") || {}; } catch { return {}; } });
   const orderFrom = (o, tb) => { const def = ORDER_DEF[tb], cur = ((o || {})[tb] || []).filter(k => def.includes(k)); return [...cur, ...def.filter(k => !cur.includes(k))]; };
@@ -1266,8 +1270,8 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
     const ticks = []; for (let k = 0; k < H; k++) { const d = addWD(T0(), k); if (k === 0 || d.getDay() === 1) ticks.push({ k, l: k === 0 ? "aujourd'hui " + fmtDay(d) : fmtDay(d) }); }
     const hatch = c => "repeating-linear-gradient(135deg," + c + " 0 3px,transparent 3px 7px)";
     const blocks = {
-      pretes: (kpi("Turbines prêtes en stock", ready.length, ready.length ? ready.map(t => <div key={t.id} style={li}><b>{t.num}</b><span style={{ color: T.ink500, fontSize: FZF.xs }}>{t.roue ? "roue " + t.roue : "config. roue à renseigner"}</span></div>)
-        : <Muted>Aucune turbine prête en stock.</Muted>)),
+      pretes: (kpi("Turbines prêtes en stock", ready.length, ready.length ? (isPhoneW() && !readyOpen && ready.length > 1 ? <button type="button" onClick={() => setReadyOpen(true)} aria-label={"Voir le détail des " + ready.length + " turbines prêtes"} style={{ border: "none", borderTop: "1px solid " + T.line, background: "transparent", padding: "6px 0", minHeight: 32, textAlign: "left", fontFamily: T.font, fontSize: FZF.sm, color: T.ink900, cursor: "pointer" }}>{ready.map(t => t.num + (t.roue ? " (roue " + t.roue + ")" : "")).join(" · ")} <span style={{ color: T.ink500, textDecoration: "underline" }}>voir le détail</span></button> : ready.map(t => <div key={t.id} style={li}><b>{t.num}</b><span style={{ color: T.ink500, fontSize: FZF.xs }}>{t.roue ? "roue " + t.roue : "config. roue à renseigner"}</span></div>)
+) : <Muted>Aucune turbine prête en stock.</Muted>)),
       sansroue: (kpi("Testées sans roue", noWheel.length, noWheel.length ? noWheel.map(t => <div key={t.id} style={li}><b>{t.num}</b><span style={{ color: T.ink500, fontSize: FZF.xs }}>{t.roue ? "roue " + t.roue + " attribuée" : (t.since ? "en stock depuis le " + fmtDay(parseD(t.since)) : "roue à attribuer")}</span></div>) : <Muted>Aucune turbine en stock sans roue.</Muted>)),
       roues: (kpi("Roues équilibrées", sumR, roues.length ? roues.map(r => <div key={r.id} style={{ ...li, display: "block", padding: "4px 0" }}><div style={{ display: "flex", justifyContent: "space-between" }}><span>{r.ref}</span><b style={{ fontVariantNumeric: "tabular-nums" }}>{+r.qte || 0}</b></div>
           <div style={{ height: 4, background: T.surfaceAlt, borderRadius: 4, marginTop: 3 }}><div style={{ width: ((+r.qte || 0) / maxR * 100) + "%", height: 4, borderRadius: 4, background: P.arbre.c }} /></div></div>) : <Muted>Ajoutez les références dans l'onglet Stocks.</Muted>)),
@@ -1476,7 +1480,7 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
   };
 
   const board = (kind, steps, lockId, items, nameCell, cardText) => {
-    const phone = (() => { try { return !!(window.matchMedia && window.matchMedia("(max-width: 700px)").matches); } catch (e) { return false; } })();
+    const phone = isPhoneW();
     const groups = []; steps.forEach(s => { const g = groups[groups.length - 1]; if (g && g.ph === s.ph) g.n++; else groups.push({ ph: s.ph, n: 1, first: s.id }); });
     const HEAD1 = 50, full = !!fullBoards[kind], many = items.length > 5;
     const th = { ...tableTh({ sticky: true }), padding: "4px 6px" }; // v458 : en-tête commun du site (marge serrée de la grille)

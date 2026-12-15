@@ -11,6 +11,7 @@ import { gapRanges } from "../workDays";
 import { smooth } from "../scrollMode";
 import { useFitHeight } from "../fitHeight";
 import { GanttLatePhone } from "./GanttLatePhone";
+import { MoreMenu } from "./MoreMenu"; // v865
 
 // Couleurs lues à chaque rendu (accesseurs) : un tableau figé à l'import garderait le thème clair.
 export { PHASES } from "../ganttPhases";
@@ -37,6 +38,7 @@ export function GanttView({onYear,onOps,onMode,data,progress,df,selEtats,setSelE
   const [tip,setTip]=useState(null); // v142 : infobulle propre (PJ survolé + position)
   // v841 (lot 5 du téléphone) : au téléphone, Retards en cartes (GanttLatePhone) ; « Voir la frise » ramène la frise
   const [frise,setFrise]=useState(false),cards=isPhone()&&!frise;
+  const [legOpen,setLegOpen]=useState(false),phFrise=isPhone()&&frise; // v865 (reste de la V841) : au téléphone, légende et période de la frise dans ⋯
   const [fOpen,setFOpen]=useState(false); // v738 (audit Gantt, point 1) : au téléphone, filtres repliés derrière « Filtres »
   const [vw,setVw]=useState({l:0,w:0}); // v738 (point 6) : partie visible de la frise, pour signaler un départ hors fenêtre
   const vwRaf=useRef(0);
@@ -211,7 +213,8 @@ export function GanttView({onYear,onOps,onMode,data,progress,df,selEtats,setSelE
       {onOps&&<Segmented label="Gantt" size="md" value="detail" onChange={v=>v==="ops"?onOps():v==="codir"&&onMode&&onMode("codir")} options={[["ops","Tâches"],["detail","Retards"],["codir","CODIR"]]}/>}{/* v722 : même en-tête que le Gantt des tâches */}
       {/* Plus petite + italique (demandé explicitement) : une note d'usage secondaire, pas un titre. */}
       {isPhone()&&frise&&<button type="button" onClick={()=>setFrise(false)} style={themeBtn("sec","sm")}>Cartes</button>}
-      <span className="e-gantt-per" hidden={cards}><Segmented label="Période affichée" options={[["m","Mois"],["q","Trimestre"],["s","Semestre"],["y","Année"]]} value={per} onChange={k=>fitDays({m:35,q:91,s:182,y:365}[k])}/></span>
+      {phFrise&&<MoreMenu label="Période et légende de la frise" items={[...[["m","Mois",35],["q","Trimestre",91],["s","Semestre",182],["y","Année",365]].map(([k,l,d])=>({label:(per===k?"✓ ":"")+"Afficher : "+l.toLowerCase(),onClick:()=>fitDays(d)})),{label:legOpen?"Masquer la légende":"Afficher la légende",onClick:()=>setLegOpen(o=>!o)}]}/>}
+      <span className="e-gantt-per" hidden={cards||phFrise}><Segmented label="Période affichée" options={[["m","Mois"],["q","Trimestre"],["s","Semestre"],["y","Année"]]} value={per} onChange={k=>fitDays({m:35,q:91,s:182,y:365}[k])}/></span>
       <span className="e-gantt-yr" hidden={cards} style={{fontSize:FZF.sm,fontWeight:500,color:T.ink500,fontVariantNumeric:"tabular-nums"}}>{multiYear?yearStart.getFullYear()+" – "+yearEnd.getFullYear():yearStart.getFullYear()}</span>{/* v738 (point 7) : l'année en gris à côté de la période, plus un titre entre deux sélecteurs */}
       <button type="button" hidden={cards} className="e-gantt-today enogia-btn-ind" onClick={scrollToToday} style={themeBtn("ghost","sm")}>Aujourd'hui</button>
       <button type="button" className="e-gantt-fbtn" aria-expanded={fOpen} onClick={()=>setFOpen(!fOpen)} style={themeBtn("sec","sm")}>Filtres</button>
@@ -228,7 +231,7 @@ export function GanttView({onYear,onOps,onMode,data,progress,df,selEtats,setSelE
 
     {/* v184 : légende de la maquette validée — v283 : remontée sous la barre d'outils (toujours visible) */}
     {cards&&<GanttLatePhone data={data} delays={delays} onOpen={setSel} onFrise={()=>setFrise(true)}/>}
-    <div hidden={cards} style={{padding:"6px 18px",borderBottom:"1px solid "+T.line,display:cards?"none":"flex",gap:"6px 18px",flexWrap:"wrap",alignItems:"center",background:T.surface,fontSize:FZF.sm,color:T.ink700}}>
+    <div hidden={cards||(phFrise&&!legOpen)} style={{padding:"6px 18px",borderBottom:"1px solid "+T.line,display:cards||(phFrise&&!legOpen)?"none":"flex",gap:"6px 18px",flexWrap:"wrap",alignItems:"center",background:T.surface,fontSize:FZF.sm,color:T.ink700}}>
       {[["Production",stageSoft().production.solid],["Tests",stageSoft().tests.solid],["Packaging",stageSoft().finProd.solid]].map(([l,c])=><span key={l} style={{display:"inline-flex",alignItems:"center",gap:6}}><span aria-hidden="true" style={{width:18,height:10,borderRadius:4,background:c}}/>{l}</span>)}
       <span style={{display:"inline-flex",alignItems:"center",gap:6}}><span aria-hidden="true" style={{width:18,height:10,borderRadius:3,backgroundImage:"repeating-linear-gradient(135deg,"+T.ink300+" 0 1.5px,transparent 1.5px 5px)"}}/>Rien de prévu ou atelier fermé</span>{/* v738 (point 3) */}
       <span style={{display:"inline-flex",alignItems:"center",gap:6}}><span aria-hidden="true" style={{width:18,height:0,borderTop:"3px dotted "+T.ink300}}/>Planning initial</span>

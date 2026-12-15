@@ -307,12 +307,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V865** : **Téléphone** : période et légende du Gantt dans ⋯, turbines prêtes en une ligne, menu ⋯ posé en bas de l’écran.
 - **V864** : **Tests** : poignée ⋮⋮ au survol dans le Catalogue et la checklist de debug pour changer l’ordre en glissant (ou flèches au clavier).
 - **V863** : **Tests › Par testeur** : période au choix (2 sem., 4 sem., 3 mois, gardée) ; en 3 mois, semaines seules en tête et ‹ › par 4 semaines.
 - **V862** : **Planificateur** : la place d’avant d’une tâche qui a bougé reste en pointillé gris (aperçu et dernière modification), dans le Gantt et les Couloirs.
 - **V861** : **Planificateur** : dans les Couloirs, le départ d’un PJ déplacé par la dernière modification porte « +N j » en rouge ou « −N j » en vert.
 - **V860** : **Planificateur** : départs retardés en rouge, avancés en vert pendant un glisser et après chaque modification (ligne « Dernière modification », trait sur la ligne du PJ) ; les tests changent de banc tout seuls pour que les autres PJ gardent leurs dates.
-- **V859** : **Téléphone et tablette** : relevé complet des 65 pages (droit, sombre, couché, tablette) ; Vitesses en cartes, touches de l’Écran atelier à 12 px, cibles de KPI › Capacité et de la CoTech à 40 px au doigt.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

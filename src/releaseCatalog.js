@@ -2792,4 +2792,9 @@ export const RELEASE_CATALOG = [
   { v: "864", t: "Tests : l’ordre par glisser", items: [
     ["Poignée", "OrderGrip / dropLine (src/components/OrderGrip.js, usePointerDnD) : poignée ⋮⋮ au survol (e-act) dans Tests › Catalogue (tests d’une section) et Checklists › Checklist de debug (contrôles d’une section) ; glisser ou flèches haut / bas ; trait d’encre là où la ligne se pose ; ↑ ↓ gardés ; ordinateur et tablette (le téléphone garde ↑ ↓). Dernier reste de l’audit V758."],
   ] },
+  { v: "865", t: "Derniers restes du téléphone : Gantt, Production turbines, menus ⋯", items: [
+    ["Gantt", "GanttView : au téléphone, frise ouverte, période (mois à année, coche) et légende (afficher / masquer) dans un MoreMenu ; reste de la V841."],
+    ["Production turbines", "ProdTurbines (kit Jérémie, régénéré) : cadran « Turbines prêtes en stock » en une ligne au téléphone à partir de deux turbines, « voir le détail » (isPhoneW) ; reste de la V842."],
+    ["Menus ⋯", "MoreMenu : au téléphone, le menu se pose en bas de l’écran par un portail (règle V853) ; il n’est plus coupé par une carte à bords arrondis."],
+  ] },
 ];

@@ -7776,3 +7776,12 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Demandé : « Oui, l’ordre » (dernier reste de l’audit V758 : poignée ⋮⋮ pour l’ordre).
 - `src/components/OrderGrip.js` (nouveau : `OrderGrip`, `dropLine`), `src/components/TestsTab.js` (`CatalogView` : `moveTo`), `src/components/ChecklistsView.js` (`DebugModelView` : `moveItemTo`, enregistré par « Enregistrer » comme avant).
 - Aucune clé `localStorage`.
+
+## V865 — Derniers restes du téléphone (Gantt, Production turbines, menus ⋯)
+
+- Demandé : « Lot suivant ». Les restes des V818, V845 (Demandes, Finance) étaient déjà faits (V819, V847) ; restaient ceux des V841 et V842.
+- `src/components/GanttView.js` : au téléphone, frise ouverte, période et légende dans ⋯ (`MoreMenu`, `legOpen`).
+- `src/components/ProdTurbines.js` (page du kit Jérémie) : « Turbines prêtes en stock » en une ligne au téléphone (`isPhoneW`, `readyOpen`) ; kit régénéré (`npm run kit:jeremie`).
+- `src/components/MoreMenu.js` : au téléphone, menu posé en bas de l’écran par `createPortal` (il était coupé par la carte du Gantt).
+- Pas fait : filtres « À suivre / En retard » des achats (page du kit Achats, la vue Par scope reste). Vu en passant : dans la galerie, la frise du Gantt au téléphone n’a qu’une ligne de haut (non corrigé).
+- Aucune clé `localStorage`.

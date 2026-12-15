@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v865",
+    date: "2026-12-15",
+    title: "V865 : derniers réglages du téléphone (Gantt, Production turbines, menus ⋯)",
+    items: [
+      { t: "Gantt", d: "Au téléphone, la période et la légende de la frise passent dans le menu ⋯ : la frise garde la place." },
+      { t: "Production turbines", d: "Au téléphone, les turbines prêtes tiennent sur une ligne ; « voir le détail » ouvre la liste." },
+    ] },
+  {
     id: "2026-12-v864",
     date: "2026-12-15",
     title: "V864 : Tests, l’ordre par glisser",
