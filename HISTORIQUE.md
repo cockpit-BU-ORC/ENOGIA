@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V862** : **Planificateur** : la place d’avant d’une tâche qui a bougé reste en pointillé gris (aperçu et dernière modification), dans le Gantt et les Couloirs.
 - **V861** : **Planificateur** : dans les Couloirs, le départ d’un PJ déplacé par la dernière modification porte « +N j » en rouge ou « −N j » en vert.
 - **V860** : **Planificateur** : départs retardés en rouge, avancés en vert pendant un glisser et après chaque modification (ligne « Dernière modification », trait sur la ligne du PJ) ; les tests changent de banc tout seuls pour que les autres PJ gardent leurs dates.
 - **V859** : **Téléphone et tablette** : relevé complet des 65 pages (droit, sombre, couché, tablette) ; Vitesses en cartes, touches de l’Écran atelier à 12 px, cibles de KPI › Capacité et de la CoTech à 40 px au doigt.

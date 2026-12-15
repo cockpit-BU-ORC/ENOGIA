@@ -2805,4 +2805,9 @@ export const RELEASE_CATALOG = [
     ["Filtre de colonne", "ColFilter : boxSizing border-box (280 px réels pour 260 prévus, sortait de 4 à 12 px à droite)."],
     ["Production ORC", "NotifBell (kit, régénéré) : ouverte vers la droite, largeur bornée à l’écran ; au téléphone posée en bas (ui.isPhone)."],
   ] },
+  { v: "868", t: "Relevé des fenêtres ouvertes depuis une ligne ; livret et livrables corrigés", items: [
+    ["Relevé", "crawl.js (AUDIT_POPUPS=1) : ouvre aussi la 1re ligne de tableau cliquable, le 1er « Ouvrir… » et la 1re carte cliquable de chaque page, mesure la fenêtre (aria-modal) ; couleurs color(srgb …) lues, texte transparent ignoré (faux positifs « DEMO-001 » et coches des Livrables). 20 fenêtres de ligne relevées."],
+    ["Livret", "inkTone (theme.js) : couleur de famille foncée vers l’encre jusqu’à 3:1 pour le grand numéro d’étape (TestFiche, CheckList ; 2,4:1 avant) ; traits de la frise des étapes : zone de clic 24 px (40 au doigt), data-hit + --hy dans styles.css."],
+    ["Livrables", "LivrablesProduit : <small> de l’auteur à 12 px (10,8 px par défaut du navigateur)."],
+  ] },
 ];

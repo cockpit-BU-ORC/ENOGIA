@@ -4,7 +4,7 @@
 // complète (un NOK demande son problème), carte « rubrique terminée » puis passage à la suivante ; ouverture sur la première rubrique à
 // reprendre ; à droite l'anneau et l'avancement par rubrique. Raccourcis : O = OK, N = NOK, S = sans objet, ↓ / ↑ = ligne suivante / précédente.
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { glassPanel, T, FZF as FZ, inkOn } from "../theme";
+import { glassPanel, T, FZF as FZ, inkOn, inkTone } from "../theme";
 import { checkOn, fxPlay, validated } from "../validateFx"; // v739 : animations de validation
 import { IconBtn, PjPlate } from "./SharedUI";
 import { DEBUG_FIELDS } from "../debugChecklist";
@@ -138,7 +138,7 @@ export function CheckDialog({ title, pj, lead, head, sections, tail = [], canMar
         <div ref={main} onKeyDown={moveFocus} style={{ overflowY: "auto", padding: "22px 32px 28px", minWidth: 0, position: "relative" }}>
           {P && <section key={P.id} aria-label={P.title} className="e-flow-page" style={{ maxWidth: 860 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: T.ink500 }}><i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: "50%", background: P.color }} />Rubrique {pi + 1} sur {pages.length} · {P.f} / {P.t} renseigné{P.f > 1 ? "s" : ""}</div>
-            <h3 style={{ display: "flex", alignItems: "baseline", gap: 14, margin: "6px 0 20px", fontWeight: 400 }}><span style={{ fontFamily: T.fontDisplay, fontSize: FZ.hero, fontWeight: 300, color: P.color, lineHeight: 1 }}>{pi + 1}</span><span style={{ fontFamily: T.fontDisplay, fontSize: FZ.xxl, fontWeight: 500, lineHeight: 1.1, color: T.ink900 }}>{P.title}</span>{P.sec && P.sec.right}</h3>
+            <h3 style={{ display: "flex", alignItems: "baseline", gap: 14, margin: "6px 0 20px", fontWeight: 400 }}><span style={{ fontFamily: T.fontDisplay, fontSize: FZ.hero, fontWeight: 300, color: inkTone(P.color), lineHeight: 1 }}>{pi + 1}</span><span style={{ fontFamily: T.fontDisplay, fontSize: FZ.xxl, fontWeight: 500, lineHeight: 1.1, color: T.ink900 }}>{P.title}</span>{P.sec && P.sec.right}</h3>
             {P.sec ? <>
               {P.sec.before}
               {P.sec.items.length === 0 && <div style={{ fontSize: 13, color: T.ink500, padding: "12px 0" }}>{P.sec.empty || "Aucun contrôle"}</div>}

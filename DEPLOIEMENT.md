@@ -7800,3 +7800,11 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Résultat : 32 menus au téléphone, 51 sur ordinateur ; corrigés : filtre de colonne (`src/components/ColFilter.js`, Livrables, CoTech, Modifications) et cloche de Production ORC (`src/prodorc/Terrain.js`, `src/components/ProdOrc.js`, kit régénéré par `npm run kit:orc`). Contrastes signalés : faux positifs déjà notés en V859 (« DEMO-001 », coches des Livrables).
 - Limite : seuls les boutons qui déclarent `aria-haspopup` ou `aria-expanded` sont ouverts ; une fenêtre ouverte par un clic sur une ligne n’est pas relevée.
 - Aucune clé `localStorage`.
+
+## V868 — Relevé des fenêtres ouvertes depuis une ligne ; livret et livrables corrigés
+
+- Demandé : « Lot suivant » (restes de la V867 : fenêtres ouvertes par un clic sur une ligne, faux positifs du relevé).
+- `scripts/audit/crawl.js` : `ROWS` / `clickRow` (1re ligne de tableau au pointeur, 1er bouton « Ouvrir… », 1re carte `e-hov`), une fenêtre `aria-modal` nouvelle est mesurée ; couleurs `color(srgb …)` (color-mix) lues ; texte transparent ignoré.
+- Relevé complet (`AUDIT_POPUPS=1`, téléphone et ordinateur) : 20 fenêtres de ligne. Corrigés : numéro d’étape du livret et de la checklist (2,4:1 → ≥ 3:1, `inkTone` dans `src/theme.js`, `src/components/TestFiche.js`, `src/components/CheckList.js`) ; traits de la frise des étapes (`src/components/FlowParts.js`, `src/styles.css`) ; auteur d’une date annoncée en 12 px (`src/components/LivrablesProduit.js`).
+- Vérifié aussi en sombre (téléphone, ordinateur) : 0 défaut sur Tests, fiche de tests, Livrables.
+- Aucune clé `localStorage`.

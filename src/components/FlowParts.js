@@ -18,7 +18,7 @@ export function Frise({ groups, cur, onPick, canGo = () => true, label }) {
         <div style={{ display: "flex", gap: 2, height: 10, alignItems: "center" }}>
           {g.cells.length ? g.cells.map(c => { const on = c.id === cur, ok = canGo(c.id);
             return <button key={c.id} type="button" disabled={!ok} onClick={() => onPick(c.id)} title={ok ? c.title : "Validez les étapes précédentes d'abord"} aria-label={(c.title || "") + (c.st === "ok" ? ", fait" : c.st === "bad" ? ", problème" : "")} aria-current={on ? "step" : undefined}
-              className={"e-frise-cell" + (on ? " on" : "")} style={{ flex: 1, minWidth: 4, height: on ? 10 : 6, padding: 0, border: "none", borderRadius: 3, cursor: ok ? "pointer" : "not-allowed",
+              className={"e-frise-cell" + (on ? " on" : "")} data-hit="1" style={{ "--hx": "0px" /* v868 : zone de clic de 24 px (40 au doigt) au-dessus et au-dessous du trait, --hy dans styles.css */, flex: 1, minWidth: 4, height: on ? 10 : 6, padding: 0, border: "none", borderRadius: 3, cursor: ok ? "pointer" : "not-allowed",
                 background: c.st === "ok" ? g.color : c.st === "bad" ? T.red600 : T.surfaceAlt, boxShadow: on ? "0 0 0 1.5px " + T.ink900 : "none" }} />; })
             : <i style={{ flex: 1, height: 6, borderRadius: 3, background: T.surfaceAlt }} />}
         </div>

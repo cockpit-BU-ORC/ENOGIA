@@ -2,7 +2,7 @@
 // fil des 6 étapes, livret de configuration en double page (D13), fréquences turbines et vibrations (D14), checklist de tests au format de la
 // checklist de debug avec les demandes spécifiques du client (D12), signature au doigt ou à la souris.
 import React, { Suspense, useEffect, useRef, useState } from "react";
-import { T, FZF as FZ, btn as themeBtn, inkOn } from "../theme";
+import { T, FZF as FZ, btn as themeBtn, inkOn, inkTone } from "../theme";
 import { lazyPage } from "../chunkReload";
 import { tableTh, linkBtn, NavIcon, IconBtn, Segmented, PjPlate } from "./SharedUI";
 import { SECTIONS, statusOf, peopleOfTest } from "../testPlan";
@@ -271,7 +271,7 @@ export function BookReader({ r, book, bookApi, canMark, io, focus, onClose, onEd
           {recap ? <BookRecap {...{ r, book, io, pr, famRows, canMark, who, onDone, num }} nDone={all.filter(x => isDone(x.id)).length} left={all.filter(x => !isDone(x.id))} onGo={go} onFinal={f => setFin(f)} />
           : s ? <div key={s.id} className="e-flow-page" style={{ maxWidth: 820 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: T.ink500, marginBottom: 6 }}><i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: "50%", background: color }} />{s.chapTitle}{chap ? " · étape " + (chap.steps.findIndex(x => x.id === s.id) + 1) + " sur " + chap.steps.length : ""}</div>
-            <h2 style={{ margin: "0 0 18px", display: "flex", alignItems: "baseline", gap: 14, fontWeight: 400 }}>{num[s.id] && <span style={{ fontFamily: T.fontDisplay, fontSize: FZ.hero, fontWeight: 300, color, lineHeight: 1, letterSpacing: "-.02em" }}>{num[s.id]}</span>}<span style={{ fontFamily: T.fontDisplay, fontSize: FZ.xxl, fontWeight: 500, letterSpacing: "-.01em", lineHeight: 1.15, color: T.ink900 }}>{s.title}</span></h2>
+            <h2 style={{ margin: "0 0 18px", display: "flex", alignItems: "baseline", gap: 14, fontWeight: 400 }}>{num[s.id] && <span style={{ fontFamily: T.fontDisplay, fontSize: FZ.hero, fontWeight: 300, color: inkTone(color), lineHeight: 1, letterSpacing: "-.02em" }}>{num[s.id]}</span>}<span style={{ fontFamily: T.fontDisplay, fontSize: FZ.xxl, fontWeight: 500, letterSpacing: "-.01em", lineHeight: 1.15, color: T.ink900 }}>{s.title}</span></h2>
             <Blocks blocks={s.blocks} book={book} bookApi={bookApi} color={color} hideCheck={check} />
             {check && <div className="enogia-cl-in" style={{ marginTop: 18, padding: "14px 16px", borderRadius: 12, background: T.card, display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: "8px 14px", alignItems: "center",
               boxShadow: (canMark && !isDone(s.id) ? "0 0 0 2px " + T.ink900 : "0 0 0 1px " + T.line) + (st === "pb" ? ", inset 4px 0 0 " + T.red600 : row.v ? ", inset 4px 0 0 " + T.emerald500 : "") }}>

@@ -2080,6 +2080,9 @@ html, body { margin: 0; }
 }
 
 /* v741 (maquette v743) : livret et checklists de Tests — frise, carte « famille terminée », écran de fin, contrôle en cours */
+/* v868 : trait de 6 px, zone de clic de 24 px (40 px au doigt) */
+.e-frise-cell[data-hit] { --hy: 9px; }
+@media (pointer: coarse) { .e-frise-cell[data-hit] { --hy: 17px; } }
 .e-frise-cell { transition: height var(--e-dur-menu) var(--e-ease), background-color var(--e-dur-in) ease, box-shadow var(--e-dur-menu) ease; }
 .e-frise-cell:not(:disabled):hover { height: 10px !important; }
 .e-flow-bar { transform-origin: 0 50%; transition: width var(--e-dur-in) var(--e-ease); }

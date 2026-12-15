@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v868",
+    date: "2026-12-15",
+    title: "V868 : livret et livrables plus lisibles",
+    items: [
+      { t: "Tests", d: "Dans le livret et la checklist, le grand numéro d’étape est plus lisible, et les traits des étapes en haut se touchent plus facilement." },
+      { t: "Livrables produit", d: "Dans la fiche d’un livrable, le nom de l’auteur d’une date annoncée n’est plus écrit trop petit." },
+    ] },
+  {
     id: "2026-12-v867",
     date: "2026-12-15",
     title: "V867 : menus qui ne sortent plus de l’écran",
