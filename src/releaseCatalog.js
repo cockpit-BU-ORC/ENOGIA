@@ -2815,4 +2815,8 @@ export const RELEASE_CATALOG = [
     ["Écrans", "OfflineLoginSetup (menu du compte : activer, changer le code, Windows Hello, désactiver) ; OfflineLoginPanel dans l’écran de connexion quand il n’y a pas d’internet ou que Google ne répond pas ; « Effacer de cet appareil » en ligne."],
     ["App", "appareil activé : « Se déconnecter », minuit et la déconnexion du jour gardent la session (enogia_soft_out) ; un autre compte efface l’activation (forgetOther) ; sans activation, rien ne change. offline.js : wipeDevice."],
   ] },
+  { v: "870", t: "L’assistant propose, vous validez (cadran d’accueil)", items: [
+    ["Module", "src/assistant.js (testé) : relanceProposals (mes demandes de commentaire en retard, sans relance depuis 2 jours), referentProposals (machine au banc sous 14 jours sans référent : testeur le moins chargé à ±3 semaines), pickProposals (3 au plus, réglages, ignorées), decide (journal de 30 décisions), réglages et journal en localStorage par personne."],
+    ["Cadran", "AssistantCard (RoleHome W.assistant, catalogue « Demandes », accueils par défaut) : question en mots, « Comment c’est calculé ? » (HowTo), action pleine · Ouvrir le PJ · Ignorer (avec un mot) ; écriture après 5 s (« Annuler »), écrite aussi si l’accueil se ferme ; relance = setAsk { nudge }, référent = saveTests (admins de Tests)."],
+  ] },
 ];

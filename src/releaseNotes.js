@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v870",
+    date: "2026-12-15",
+    title: "V870 : l’assistant propose, vous validez",
+    items: [
+      { t: "Accueil", d: "Nouveau cadran « L’assistant propose » : relancer une demande que vous avez faite et qui est en retard, nommer le référent des tests d’une machine qui arrive au banc." },
+      { t: "Accueil", d: "Rien ne s’écrit sans votre clic, « Annuler » pendant 5 s, « Comment c’est calculé ? » sous chaque proposition ; journal et réglages dans le cadran." },
+    ] },
+  {
     id: "2026-12-v869",
     date: "2026-12-15",
     title: "V869 : se connecter sans internet",

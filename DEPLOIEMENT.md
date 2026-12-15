@@ -7818,3 +7818,13 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Écrans : `OfflineLoginSetup.js` (activer, changer le code, ajouter Windows Hello, désactiver), `OfflineLoginPanel.js` (écran de connexion sans internet, aussi quand Google ne répond pas), lien « Effacer de cet appareil » sur l’écran de connexion en ligne ; icônes `wifiOff`, `fingerprint` (gen-icons). Galerie : `login-offline`, `login-offline-setup`.
 - Clés `localStorage` : `enogia_offline_login` (uid, nom, adresse, sel, itérations, empreinte, essais, Windows Hello : identifiant et clé publique), `enogia_soft_out` (session gardée).
 - Limites : le code protège l’écran de connexion, pas les données déjà sur l’appareil (verrouillage de Windows / de la tablette) ; Windows Hello vérifié sur ce poste seulement par la galerie (pas de vrai appareil) : à essayer en bêta.
+
+## V870 — L’assistant propose, vous validez
+
+- Demandé : « L’assistant » (maquette `maquettes-design/v870-assistant-et-visuel.html`, partie A).
+- Règles, pas d’IA : `src/assistant.js` (testé, `src/assistant.test.js`). Deux propositions en V1, choisies pour ne pas doubler « À faire et prochaine échéance » (V817) : relancer une demande que j’ai faite (commentaire avec échéance dépassée, ni faite ni refusée, pas relancée depuis 2 jours) ; nommer le référent des tests d’une machine qui arrive au banc sous 14 jours sans référent (le testeur référent du moins de machines à ±3 semaines ; seulement pour les admins de Tests).
+- La proposition du maquettage « passer au banc 2 » n’est pas reprise : depuis la V860, le planificateur répartit déjà les bancs tout seul (`autoBench`).
+- `src/components/AssistantCard.js` : cadran `assistant` de `RoleHome` (catalogue « Demandes », ajouté en tête des accueils par défaut de `homeDefaults.js` ; une disposition déjà enregistrée par rôle l’obtient par « Ajouter un cadran… ») ; « Comment c’est calculé ? » ; écriture après 5 s (« Annuler ») ; « Ignorer » avec un mot facultatif ; journal (8 dernières) et réglages (sortes, « au plus 3 à la fois »).
+- `App.js` : `assistCtx` (adresse, `setAsk`, `saveTests`, `testsAdmin`, noms) → `HomeView` → `RoleHome`. Galerie : `DEMO_ASSIST` (accueils, sans écriture).
+- Clé `localStorage` : `enogia_assist_<adresse>` (réglages, propositions ignorées ou appliquées, journal).
+- Limite : journal et réglages gardés sur l’appareil (pas de nouveau document Firestore ni de règle à déployer).

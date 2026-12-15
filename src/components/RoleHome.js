@@ -26,6 +26,8 @@ import { PjWorldMap } from "./PjWorldMap"; // v522 : carte des PJ (Leaflet charg
 import { useProdModel } from "../prodModel"; // v324 : makeModel chargé à la demande
 import { planWeeks, atelierCap, CAPA_DEFAUT } from "../loadWeeks"; // v289 : sans les graphiques du Manager
 import { achatsRiskText } from "../achatsRisk"; // v711 (audit §7) : achats après le lancement de la production
+import { AssistantCard } from "./AssistantCard"; // v870 : l'assistant propose, vous validez
+import { relanceProposals, referentProposals } from "../assistant";
 import { HOME_DEFAULTS } from "../homeDefaults"; // v696 : cadrans par défaut dans un petit module (RoleHome se charge à la demande)
 export { HOME_DEFAULTS };
 
@@ -235,7 +237,7 @@ function RepSwitch({ build }) { const [k, setK] = React.useState("chef");
 // v817 : cadrans fusionnés — une disposition enregistrée qui les nomme encore reçoit le cadran qui les remplace
 export const HOME_ALIAS = { depBoard: "departs", depMois: "depQuarter", parChef: "repartition", parPays: "repartition", parGamme: "repartition", alertes: "surveiller", todo: "focus", visites: "fat", cash: "encaisser", ligne: "parcours", demandes: "focus", avance: "pjs" }; // v820 : « à voir » tranchés
 const aliasIds = L => (L || []).map(id => HOME_ALIAS[id] || id).filter((id, i, a) => a.indexOf(id) === i);
-export function RoleHome({ allowed, demandes, savDoc, savDem, achatsDoc, achatsApi, myName, comments, changeLog, transports, produit, scope, role, profile, ui, kpiEl, depEl, parcoursEl, rows, open, late, mentions, myPjs, testsDoc, myTester, turbineDoc, prodDoc, plan, closurePeriods, productionExclusions, owner, cash, onOpenPj, onGo, onOpenCash, layout, onLayout, hello, renderLead }) {
+export function RoleHome({ allowed, demandes, savDoc, savDem, achatsDoc, achatsApi, myName, comments, changeLog, transports, produit, scope, role, profile, ui, kpiEl, depEl, parcoursEl, rows, open, late, mentions, myPjs, testsDoc, myTester, turbineDoc, prodDoc, plan, closurePeriods, productionExclusions, owner, cash, onOpenPj, onGo, onOpenCash, layout, onLayout, hello, renderLead, assist }) {
   const [allW, setAllW] = React.useState(false);
   const { Row, Head, cardS, Pill, presenceOf, nomOf, empty, grey, link, S, H, A } = ui;
   const today = iso(new Date());
@@ -255,6 +257,12 @@ export function RoleHome({ allowed, demandes, savDoc, savDem, achatsDoc, achatsA
 
   /* ── données communes ── */
   const w0 = monday(today), weekEnd = addD(w0, 6);
+  // v870 : propositions de l'assistant (src/assistant.js) — relances de mes demandes en retard ; référent des tests (droit d'écrire dans Tests)
+  const assistList = useMemo(() => { if (!assist || !assist.me) return []; const t = iso(new Date());
+    const L = relanceProposals({ comments, me: assist.me, myName, today: t, nameOf: assist.nameOf || (e => e) });
+    if (assist.testsAdmin && testsDoc) L.push(...referentProposals({ arrivals: (open || []).filter(r => r && r.tests).map(r => ({ pj: r.pj, iso: dIso(r.tests) })).filter(a => a.iso), plans: testsDoc.plans || {}, testers: testersOf(testsDoc), today: t }));
+    return L; }, [assist, comments, myName, testsDoc, open]);
+  const assistRun = p => p.kind === "relance" ? assist.onAsk(p.pj, p.idx, { nudge: true }) : assist.saveTests({ ...testsDoc, plans: { ...(testsDoc.plans || {}), [p.pj]: { ...((testsDoc.plans || {})[p.pj] || {}), ref: p.tester.id } } });
   const mine = useMemo(() => open.filter(r => myPjs.includes(r.pj)).sort((a, b) => dIso(a.depart || "9").localeCompare(dIso(b.depart || "9"))), [open, myPjs]);
   // v238 : le responsable des testeurs voit les machines de tous les testeurs (cadrans « Au banc aujourd'hui », « La semaine », « Fiches à signer »…)
   const allT = role === "resptest" && !!testsDoc, tView = allT || !!myTester;
@@ -324,6 +332,8 @@ export function RoleHome({ allowed, demandes, savDoc, savDem, achatsDoc, achatsA
   // v480 (« un bloc principal » en tête de l'accueil, skill Unslop : un seul élément fort par écran, le reste discret) : à gauche ce qu'on
   // attend de moi (les demandes, les plus en retard d'abord) ; à droite la prochaine échéance — la seule surface sombre de la page — avec
   // le compte de jours, la date et le chemin de la machine (Arrivée → Départ) rempli jusqu'à son étape.
+  // v870 : l'assistant propose, vous validez (maquette v870) — une action par proposition, 5 s pour annuler, journal et réglages
+  W.assistant = { label: "L'assistant propose", span: 6, sizes: ["m", "xl"], render: () => sec("assistant", "L'assistant propose", H.note, <AssistantCard me={assist && assist.me} list={assistList} run={assistRun} onOpenPj={onOpenPj} Head={Head} empty={empty} />) };
   W.focus = { label: "À faire et prochaine échéance", span: 12, render: () => { const t = new Date().toLocaleDateString("sv-SE");
     const L = (demandes || []).slice().sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999")), nLate0 = L.filter(x => x.due && x.due < t).length;
     // v817 : « À traiter » fusionné — retards à déclarer, achats à risque et mentions de mes PJ sous les demandes
@@ -800,7 +810,7 @@ export function RoleHome({ allowed, demandes, savDoc, savDem, achatsDoc, achatsA
     ["Production turbines", { ptReady: "turbines prêtes", ptNoWheel: "turbines testées sans roue", ptPieces: "pièces à suivre", ptDates: "dates prévisionnelles des turbines", ptRoues: "stock de roues équilibrées", ptInj: "stock d'injecteurs" }],
     ["Gestion — Turbines et Cash in", { turbines: "pool de turbines", cashCurve: "encaissements cumulés de l'année face à l'initial", cashMonth: "encaissements et factures du mois face à l'initial", cashLate: "factures et paiements en retard", encaisser: "factures émises en attente de paiement, encaissé depuis janvier et retards", produit: "jalons cash liés à un livrable du Produit" }],
     ["En direct — la journée", { direct: "ce qui vient de se passer : tests, commentaires, publications, transports", journee: "aujourd'hui, demain et après-demain : bancs, arrivées, départs, visites, enlèvements", equipe: "les testeurs avec leur machine au banc et leur semaine", surveiller: "retards sur l'initial et transports en attente, avec leur responsable" }],
-    ["Demandes", {  }],
+    ["Demandes", { assistant: "propositions à valider : relancer vos demandes en retard, référent des tests d'une machine qui arrive au banc" }],
     ["SAV / MES et Achats", { savTickets: "tickets SAV ouverts, les plus urgents d'abord", savInters: "interventions sur site datées et à planifier", savAsk: "demandes d'intervention des chefs de projet en attente", poLate: "commandes dont la livraison prévue est dépassée", poSoon: "livraisons attendues sous 14 jours" }],
     ["Finance — DAF", { avExport: "export Excel de l'avancement global des projets (PJ, nom, avancement)" }],
     ["Logistique — ClickUp", { transports: "demandes de transport ClickUp et leur avancement, un clic ouvre la demande" }],
