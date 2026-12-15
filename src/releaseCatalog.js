@@ -2786,4 +2786,7 @@ export const RELEASE_CATALOG = [
   { v: "862", t: "Planificateur : la place d’avant en pointillé", items: [
     ["Place d’avant", "Planner.js calcule ghost = schedule du plan de référence (aperçu : le plan ; sinon le plan d’avant la dernière modification) ; PlannerGantt (tâches, jalons, ligne de synthèse du PJ) et PlannerLanes dessinent un contour pointillé gris à l’ancienne place d’une tâche qui a bougé, sous la barre, sans clic."],
   ] },
+  { v: "863", t: "Tests › Par testeur : 2 semaines, 4 semaines ou 3 mois", items: [
+    ["Période", "TesterTimeline : Segmented « Période affichée » (TL_SPAN 10 / 20 / 65 jours ouvrés, localStorage enogia_tl_span, 4 sem. par défaut) ; en 3 mois l’en-tête ne garde que les semaines, les barres le n° sans « PJ », ‹ › avance de 4 semaines. Reste de l’audit V758."],
+  ] },
 ];

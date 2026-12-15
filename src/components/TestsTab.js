@@ -331,12 +331,12 @@ function GridLegend({ soft }) {
 // trait fin, V742), fériés hachurés pâles avec leur date (plus de « férié » à la place du jour)
 function GridHead({ days, todayIso, labelStyle, label }) {
   const m0 = mondayOf(todayIso);
-  const wk = d => { const k = Math.round((new Date(d + "T12:00:00") - new Date(m0 + "T12:00:00")) / (7 * DAY)); return "S" + isoWeek(new Date(d + "T12:00:00")) + (k === 0 ? " · cette semaine" : k === 1 ? " · semaine prochaine" : ""); };
+  const wk = d => { const k = Math.round((new Date(d + "T12:00:00") - new Date(m0 + "T12:00:00")) / (7 * DAY)); return "S" + isoWeek(new Date(d + "T12:00:00")) + (days.length > 30 ? "" : k === 0 ? " · cette semaine" : k === 1 ? " · semaine prochaine" : ""); };
   return (<div style={{ display: "flex", background: T.card, borderBottom: "1px solid " + T.line, position: "sticky", top: 0, zIndex: 3 }}>
     <div style={{ ...labelStyle, fontSize: 12, fontWeight: 500, color: T.ink500, display: "flex", alignItems: "flex-end", paddingBottom: 6 }}>{label}</div>
     <div style={{ flex: 1, minWidth: 0, display: "grid", gridTemplateColumns: "repeat(" + days.length + ",minmax(0,1fr))" }}>
       {days.filter((d, i) => i % 5 === 0).map((d, i) => <div key={"w" + d} style={{ gridColumn: "span 5", padding: "7px 8px 2px", fontSize: 12, fontWeight: 600, color: T.ink900, borderLeft: i ? "1px solid " + T.line : "none", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{wk(d)}</div>)}
-      {days.map((d, i) => { const td = d === todayIso, off = !HOLI.isWork(d); return <div key={d} title={off ? "Jour férié" : td ? "Aujourd'hui" : undefined} style={{ padding: "3px 0 6px", textAlign: "center", fontSize: 12, fontWeight: td ? 600 : 500, color: td ? T.ink900 : off ? T.ink300 : T.ink500, textDecoration: td ? "underline" : "none", textDecorationThickness: 2, textUnderlineOffset: 4, borderLeft: i % 5 === 0 && i ? "1px solid " + T.line : "none", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", overflow: "hidden" }}>{DOW1[i % 5] + " " + Number(d.slice(8, 10))}</div>; })}
+      {days.length <= 30 && days.map((d, i) => { const td = d === todayIso, off = !HOLI.isWork(d); return <div key={d} title={off ? "Jour férié" : td ? "Aujourd'hui" : undefined} style={{ padding: "3px 0 6px", textAlign: "center", fontSize: 12, fontWeight: td ? 600 : 500, color: td ? T.ink900 : off ? T.ink300 : T.ink500, textDecoration: td ? "underline" : "none", textDecorationThickness: 2, textUnderlineOffset: 4, borderLeft: i % 5 === 0 && i ? "1px solid " + T.line : "none", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", overflow: "hidden" }}>{DOW1[i % 5] + " " + Number(d.slice(8, 10))}</div>; })}
     </div>
   </div>);
 }
@@ -883,7 +883,10 @@ function Step({ n, title, hint, children }) {
 // Deux semaines ouvrées, une ligne par testeur ; chaque barre = une machine (couleur : interne / client / NOBO),
 // avec le PJ, la gamme et l'avancement. Ligne « Sans testeur » en pointillés rouges. Les administrateurs glissent une
 // barre sur un testeur pour l'affecter (depuis un autre testeur : la machine passe de l'un à l'autre).
-const CAL_DAYS = GRID_DAYS, LABEL_W = 220; // v209 : 3 semaines, lignes de 36 px (même grille que les bancs)
+const CAL_DAYS = GRID_DAYS, LABEL_W = 220;
+// v863 (audit V758, resté à faire) : période de la grille Par testeur — 2 semaines, 4 semaines ou 3 mois (enogia_tl_span) ;
+// au-delà de 30 jours, l'en-tête ne garde que les semaines et ‹ › avance de 4 semaines.
+const TL_SPAN = { "2w": 10, "4w": 20, "3m": 65 }; // v209 : 3 semaines, lignes de 36 px (même grille que les bancs)
 // v260 : agenda d'un testeur (.ics) — ses périodes de banc des 30 derniers jours et à venir
 function testerIcs(doc, t, rows) {
   const by = {}; rows.forEach(r => { by[r.pj] = r; }); const since = addDaysIso(toLocalISO(new Date()), -30);
@@ -900,9 +903,12 @@ const nextWork = d => workDaysFrom(addDaysIso(d, 1), 1)[0];
 export function TesterTimeline({ doc, rows, testers, catalog, conflicts, commit, canEdit, myTester, openPj, who }) {
   const ctx = useMentions(), phone = useIsPhone();
   const [offset, setOffset] = useState(0), [edit, setEdit] = useState(null), [newName, setNewName] = useState(""), [adding, setAdding] = useState(false);
+  const [span, setSpanS] = useState(() => { try { const z = localStorage.getItem("enogia_tl_span"); return TL_SPAN[z] ? z : "4w"; } catch (e) { return "4w"; } });
+  const setSpan = z => { setSpanS(z); try { localStorage.setItem("enogia_tl_span", z); } catch (e) { /* stockage indisponible */ } };
+  const step = !phone && span === "3m" ? 4 : 1; // semaines par ‹ ›
   const dnd = usePointerDnD(), over = dnd.over; // v263 : glisser maison (la barre suit la souris)
   const todayIso = toLocalISO(new Date());
-  const days = workDaysFrom(addDaysIso(mondayOf(todayIso), offset * 7), phone ? 5 : CAL_DAYS);
+  const days = workDaysFrom(addDaysIso(mondayOf(todayIso), offset * 7), phone ? 5 : TL_SPAN[span] || CAL_DAYS);
   const end = days[days.length - 1];
   const byPj = useMemo(() => { const m = {}; rows.forEach(r => { m[r.pj] = r; }); return m; }, [rows]);
   const idxFrom = d => { const i = days.findIndex(x => x >= d); return i < 0 ? -1 : i; };
@@ -932,14 +938,14 @@ export function TesterTimeline({ doc, rows, testers, catalog, conflicts, commit,
   const pct = i => (i / days.length * 100) + "%";
   const Bar = ({ it, fromTid, free }) => {
     const pl = place(it); if (!pl) return null;
-    const r = byPj[it.pj] || {}, ms = it.ms, tn = softTone(free ? "next" : ms ? ms.st : "next"), warn = it.lane > 0, cut = it.from < days[0], narrow = pl.b - pl.a < 2, info = narrow && ms && ms.st === "late" && !free ? "en retard" : infoOf(it, free); // barre de 1 ou 2 jours : texte court, le détail est dans la bulle
+    const r = byPj[it.pj] || {}, ms = it.ms, tn = softTone(free ? "next" : ms ? ms.st : "next"), warn = it.lane > 0, cut = it.from < days[0], tiny = days.length > 30, narrow = tiny || pl.b - pl.a < 2, info = tiny ? "" : narrow && ms && ms.st === "late" && !free ? "en retard" : infoOf(it, free); // barre de 1 ou 2 jours : texte court, le détail est dans la bulle
     return (<button type="button" className="enogia-cal-bar" {...(canEdit ? dnd.dragProps({ pj: it.pj, from: fromTid || "" }) : {})}
       onKeyDown={e => { if (!canEdit || !fromTid || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return; const i = testers.findIndex(t => t.id === fromTid), t2 = testers[i + (e.key === "ArrowDown" ? 1 : -1)]; if (t2) { e.preventDefault(); dropTo(t2.id, { pj: it.pj, from: fromTid }); } }}
       onClick={() => openPj(it.pj)} title={it.pj + (r.gamme ? " · " + r.gamme : "") + " · " + (getPjMeta(it.pj, r).nomProjet || "") + " · " + fdm(it.from) + " → " + fdm(it.to) + (infoOf(it, free) ? " · " + infoOf(it, free) : "") + (warn ? " · chevauche un autre PJ" : "") + (canEdit ? " · glisser pour affecter (flèches haut / bas : testeur voisin)" : "")}
       style={{ opacity: dnd.drag && dnd.drag.pj === it.pj && dnd.drag.from === (fromTid || "") ? 0.35 : 1, position: "absolute", left: "calc(" + pct(pl.a) + " + 2px)", width: "calc(" + pct(pl.b - pl.a + 1) + " - 4px)", top: it.lane * LANE_H2 + 6, height: LANE_H2 - 12, boxSizing: "border-box",
         background: tn.bg, color: tn.ink, border: "none", boxShadow: [tn.sh, warn ? "0 0 0 2px " + T.amber600 : ""].filter(Boolean).join(", ") || "none", borderRadius: 6,
-        fontFamily: T.font, fontSize: 12, cursor: canEdit ? "grab" : "pointer", overflow: "hidden", padding: "2px 8px", textAlign: "left", display: "flex", flexDirection: "column", justifyContent: "center", lineHeight: 1.25 }}>
-      <b style={{ fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{cut ? "← " : ""}{it.pj}{r.gamme && !narrow ? " · " + r.gamme : ""}</b>
+        fontFamily: T.font, fontSize: 12, cursor: canEdit ? "grab" : "pointer", overflow: tiny ? "visible" : "hidden", padding: tiny ? "2px 4px" : "2px 8px", textAlign: "left", display: "flex", flexDirection: "column", justifyContent: "center", lineHeight: 1.25 }}>
+      <b style={{ fontWeight: 600, whiteSpace: "nowrap", overflow: tiny ? "visible" : "hidden", textOverflow: tiny ? "clip" : "ellipsis" }}>{cut && !tiny ? "← " : ""}{tiny ? it.pj.replace(/^PJ/, "") : it.pj}{r.gamme && !narrow ? " · " + r.gamme : ""}</b>
       {info && <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", color: ms && ms.st === "late" && !free ? T.red600 : undefined, fontWeight: ms && ms.st === "late" && !free ? 600 : 400 }}>{info}</span>}
     </button>);
   };
@@ -968,9 +974,9 @@ export function TesterTimeline({ doc, rows, testers, catalog, conflicts, commit,
   const freeSub = freeAll.filter(x => x.to >= todayIso).length;
   const range = fdm(days[0]) + " → " + fdm(end);
   const nav = <span style={{ display: "inline-flex", gap: 6 }}>
-    <button type="button" onClick={() => setOffset(o => o - 1)} style={{ ...btn(true, "ghost"), minHeight: phone ? 36 : 32, minWidth: phone ? 36 : 32 }} aria-label="Semaine précédente">‹</button>
+    <button type="button" onClick={() => setOffset(o => o - step)} style={{ ...btn(true, "ghost"), minHeight: phone ? 36 : 32, minWidth: phone ? 36 : 32 }} aria-label={step > 1 ? "4 semaines plus tôt" : "Semaine précédente"}>‹</button>
     {(!phone || offset !== 0) && <button type="button" onClick={() => setOffset(0)} disabled={offset === 0} style={{ ...btn(true, "ghost"), minHeight: phone ? 36 : 32 }}>Aujourd'hui</button>}
-    <button type="button" onClick={() => setOffset(o => o + 1)} style={{ ...btn(true, "ghost"), minHeight: phone ? 36 : 32, minWidth: phone ? 36 : 32 }} aria-label="Semaine suivante">›</button></span>;
+    <button type="button" onClick={() => setOffset(o => o + step)} style={{ ...btn(true, "ghost"), minHeight: phone ? 36 : 32, minWidth: phone ? 36 : 32 }} aria-label={step > 1 ? "4 semaines plus tard" : "Semaine suivante"}>›</button></span>;
   const addRow = canEdit && (adding
     ? <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", padding: "10px 14px", borderBottom: phone ? "none" : "1px solid " + T.line }}>
       <input autoFocus={AF} list="tl-accounts" value={newName} onChange={e => setNewName(e.target.value)} onKeyDown={e => { if (e.key === "Enter") addTester(); if (e.key === "Escape") setAdding(false); }} placeholder="Nom ou compte connecté" aria-label="Nouveau testeur" style={{ ...field(), width: phone ? "100%" : 260, minHeight: 32 }} />
@@ -984,6 +990,7 @@ export function TesterTimeline({ doc, rows, testers, catalog, conflicts, commit,
     <h2 style={{ margin: 0, fontFamily: T.fontDisplay, fontSize: phone ? 18 : 20, fontWeight: 600, color: T.ink900 }}>Testeurs</h2>
     <span style={{ fontSize: 13, color: T.ink500 }}>{phone ? "S" + isoWeek(new Date(days[0] + "T12:00:00")) + " · " : ""}{range}</span>
     <span style={{ flex: 1 }} />
+    {!phone && <Segmented label="Période affichée" value={span} onChange={setSpan} options={[["2w", "2 sem."], ["4w", "4 sem."], ["3m", "3 mois"]]} />}
     {myTester && !phone && <button className="e-btn e-btn-sec" type="button" onClick={() => testerIcs(doc, myTester, rows)} title="Télécharger mes périodes de banc pour Outlook / Google Agenda. Réimportez le fichier après une mise à jour du planning : les événements sont mis à jour, pas dupliqués." style={{ ...themeBtn("sec", "sm") }}>Mon agenda (.ics)</button>}
     {nav}
   </div>;
@@ -1004,7 +1011,7 @@ export function TesterTimeline({ doc, rows, testers, catalog, conflicts, commit,
   return (<div style={card}>
     {head}
     <div style={{ overflowX: "auto", borderTop: "1px solid " + T.line }}>
-      <div style={{ minWidth: LABEL_W + GRID_DAYS * 36 }}>
+      <div style={{ minWidth: LABEL_W + days.length * (days.length > 30 ? 12 : 36) }}>
         <GridHead days={days} todayIso={todayIso} labelStyle={labelCell} label="Testeur" />
         {trows.length === 0 && <div style={{ padding: "14px", fontSize: FZ.sm, color: T.ink500, borderBottom: "1px solid " + T.line }}>Aucun testeur pour l'instant{canEdit ? " : ajoutez-en un ci-dessous." : "."}</div>}
         {trows.map(row => (

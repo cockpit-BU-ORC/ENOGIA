@@ -7763,3 +7763,10 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - `src/planner/Planner.js` (`ghost`), `src/planner/PlannerGantt.js` et `src/planner/PlannerLanes.js` (prop `ghost`, contour pointillé `T.ink500`, `pointerEvents: none`).
 - « Effacer » de la ligne « Dernière modification » retire aussi les pointillés.
 - Aucune clé `localStorage`.
+
+## V863 — Tests › Par testeur : 2 semaines, 4 semaines ou 3 mois
+
+- Demandé : « Lot suivant » (reste de l’audit V758 : choix de la période dans Par testeur).
+- `src/components/TestsTab.js` : `TL_SPAN`, Segmented « Période affichée » (ordinateur et tablette ; le téléphone reste à la semaine), `GridHead` sans ligne des jours au-delà de 30 jours.
+- Clé `localStorage` : `enogia_tl_span` (`2w`, `4w`, `3m`).
+- Pas fait : ordre des lignes par glisser ⋮⋮ (autre reste de la V758).

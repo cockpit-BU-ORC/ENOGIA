@@ -7,6 +7,13 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v863",
+    date: "2026-12-15",
+    title: "V863 : Tests › Par testeur sur 2 semaines, 4 semaines ou 3 mois",
+    items: [
+      { t: "Tests", d: "Par testeur : choisissez la période affichée (2 sem., 4 sem. ou 3 mois) ; le choix est gardé. En 3 mois, ‹ › avance de 4 semaines." },
+    ] },
+  {
     id: "2026-12-v862",
     date: "2026-12-15",
     title: "V862 : planificateur, la place d’avant en pointillé",
