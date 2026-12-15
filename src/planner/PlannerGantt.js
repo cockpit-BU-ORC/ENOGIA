@@ -133,7 +133,7 @@ function LinkEdit({ at, link, from, to, onType, onLag, onDelete, onClose }) {
 }
 
 const readVpOf = (set, el) => { if (el) set(v => (v.l === el.scrollLeft && v.w === el.clientWidth ? v : { l: el.scrollLeft, w: el.clientWidth })); };
-export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, pjs, sel, setSel, expanded, toggleExp, showLinks, view, readOnly, onPreview, onCommit, onError, onReorder, scrollRef, onScrollX, listW, onListW, testers, onInfo, rowH, onAddTask, maxH, showPrio = true }) {
+export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, pjs, sel, setSel, expanded, toggleExp, showLinks, view, readOnly, onPreview, onCommit, onError, onReorder, scrollRef, onScrollX, listW, onListW, testers, onInfo, rowH, onAddTask, maxH, showPrio = true, moves = null }) {
   // v214 (demandé : « réduire la hauteur des lignes Arrivée, Production… ») : hauteur des lignes réglable (24 à 44 px)
   const ROW_H = Math.max(24, Math.min(44, Number(rowH) || 32)), BAR_H = Math.max(12, ROW_H - 10), BAR_T = (ROW_H - BAR_H) / 2, MID = ROW_H / 2;
   const cbRef = useRef({}); cbRef.current = { onInfo, onError };
@@ -167,6 +167,8 @@ export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, p
   const clampW = w => Math.max(LIST_W_MIN, Math.min(LIST_W_MAX, Math.round(w)));
   const startSplit = e => { e.preventDefault(); const x0 = e.clientX, w0 = LEFT_W; const mv = ev => onListW(clampW(w0 + ev.clientX - x0)); const up = () => { window.removeEventListener("mousemove", mv); window.removeEventListener("mouseup", up); }; window.addEventListener("mousemove", mv); window.addEventListener("mouseup", up); }; const listOnly = view === "list" || view === "lanes";
   const base = basePlan || plan;
+  const mvOf = pj => (moves && moves.get(pj)) || null; // v860
+  const mvInk = m => (m.d > 0 ? T.red600 : m.d < 0 ? T.emerald600 : T.ink500);
   const [qe, setQe] = useState(null); const [newKey, setNewKey] = useState(null); const [lk, setLk] = useState(null); const [le, setLe] = useState(null); const tlBody = useRef(null);
   const nums = useMemo(() => numberRows(plan), [plan]);
   const anyPrio = pjs.some(x => x.prio != null); // v746 : la colonne de priorité n'occupe de place que si un PJ en a une
@@ -310,7 +312,7 @@ export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, p
       const a = ns.length ? Math.min(...ns.map(n => dayNum(n.start))) : null, b = ns.length ? Math.max(...ns.map(n => dayNum(n.finish))) : null;
       const missing = STEP_KEYS.filter(k => !p.steps[k]); const idx = plan.pjs.indexOf(p);
       return (<div key={"p" + p.pj} className="pg-row" onClick={() => setSel({ pj: p.pj, step: null })} {...dnd.dropProps(p.pj, d => d.t === "pj" && d.pj !== p.pj, d => onReorder(d.pj, p.pj))}
-        style={{ display: "flex", height: ROW_H, background: on ? T.surfaceAlt : T.surface, borderBottom: "1px solid " + LINE_SOFT(), boxShadow: dropOn === p.pj && dragPj !== p.pj ? "inset 0 2px 0 " + T.teal500 : "none", fontWeight: 600 }}>
+        style={{ display: "flex", height: ROW_H, background: on ? T.surfaceAlt : T.surface, borderBottom: "1px solid " + LINE_SOFT(), boxShadow: dropOn === p.pj && dragPj !== p.pj ? "inset 0 2px 0 " + T.teal500 : mvOf(p.pj) ? "inset 3px 0 0 " + mvInk(mvOf(p.pj)) : "none", fontWeight: 600 }}>
         {cols.map(([c, w]) => {
           if (c === "id") return cell(c, w, <>{!readOnly && <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, display: "flex", alignItems: "center" }}><span role="button" tabIndex={0} className="pg-more" {...dnd.dragProps({ t: "pj", pj: p.pj }, { ghost: el => el.closest(".pg-row") })} onClick={e => e.stopPropagation()} onKeyDown={e => { if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return; const q = plan.pjs[idx + (e.key === "ArrowDown" ? 1 : -1)]; if (q) { e.preventDefault(); onReorder(p.pj, q.pj); } }} aria-label={"Déplacer " + p.pj + " pour changer sa priorité (flèches haut / bas)"} title="Glisser pour changer la priorité (ou flèches haut / bas)" style={{ cursor: "grab", background: on ? T.surfaceAlt : T.surface, color: T.ink300, padding: "0 4px", fontSize: 13, letterSpacing: -2 }}>⋮⋮</span></span>}<span title={"Rang de priorité de " + p.pj} style={{ fontSize: 13, color: T.ink700, ...NUM, width: "100%", textAlign: "center" }}>{pjs.indexOf(p) + 1}</span></>, { position: "relative" }); // v746 : la poignée de priorité passe dans la colonne N° (plus d'espace perdu devant le PJ)
           if (c === "name") return cell(c, w, <>
@@ -321,6 +323,8 @@ export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, p
             {/* v746 : le nom du projet avant le S/N (le S/N se raccourcit en premier), plus de texte sous 12 px */}
             <span title={p.nomProjet || undefined} style={{ fontSize: 12, color: T.ink500, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0, flex: "0 1 auto", marginLeft: 4 }}>{p.nomProjet || ""}</span>
             {/* v821 (demandé : « je ne veux pas voir les S/N ») */}
+            {/* v860 : écart du départ dû à la dernière modification (rouge = plus tard, vert = plus tôt) et changement de banc */}
+            {mvOf(p.pj) && <span title={"Dernière modification : départ " + (mvOf(p.pj).d > 0 ? "retardé de " + mvOf(p.pj).d + " j" : mvOf(p.pj).d < 0 ? "avancé de " + -mvOf(p.pj).d + " j" : "inchangé") + (mvOf(p.pj).b ? ", banc " + mvOf(p.pj).b[0] + " → " + mvOf(p.pj).b[1] : "")} style={{ flex: "none", marginLeft: 6, fontSize: 12, fontWeight: 600, color: mvInk(mvOf(p.pj)), fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{mvOf(p.pj).d ? (mvOf(p.pj).d > 0 ? "+" : "−") + Math.abs(mvOf(p.pj).d) + " j" : ""}{mvOf(p.pj).b ? (mvOf(p.pj).d ? " · " : "") + "B" + mvOf(p.pj).b[1] : ""}</span>}
             <span style={{ flex: 1 }} />
             {!readOnly && <Pop width={230} align="right" trigger={(o, t) => <button className="pg-btn pg-more" aria-label={"Actions pour " + p.pj} onClick={e => { e.stopPropagation(); t(); }} style={{ ...iconBtn(24), color: T.ink500, fontSize: 16, lineHeight: 1 }}>⋯</button>}>
               {close => (<>

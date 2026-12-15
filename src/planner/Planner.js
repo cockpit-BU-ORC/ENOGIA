@@ -8,7 +8,7 @@ import {
 } from "./engine";
 import { PlannerGantt, fmtIso, fmtDay, makeTimeline, leftWidthWith, STEP_COLOR, ZOOM_PX, PX_MIN, PX_MAX } from "./PlannerGantt";
 import { LABEL_W as LANE_LABEL_W } from "./PlannerLanes";
-import { benchOrderByStart, setBench, benchMoveUp, benchConflicts, splitBenches as splitBenchesV, isEstimatePj, startAtKeepLinks, applyPendingDeparts, normalizePlan } from "./engine";
+import { benchOrderByStart, setBench, benchMoveUp, benchConflicts, splitBenches as splitBenchesV, isEstimatePj, startAtKeepLinks, applyPendingDeparts, normalizePlan, pjMoves } from "./engine";
 import { getPjMeta, PjPlate } from "../pjMeta";
 import { contractLate } from "../penalties";
 import { getCashinDoc, anchoredBill, diffDays } from "../cashinLink";
@@ -471,6 +471,27 @@ function BenchDialog({ plan, sched, cal, hide, skip, readOnly, onClose, onApply 
   </div>);
 }
 
+// v860 (demandé : « je dois voir plus rapidement, avec des couleurs, si je retarde ou avance quand je fais des modifs ») :
+// une ligne sous la barre d'outils, pendant le glisser (aperçu) et après chaque modification : départs retardés en rouge,
+// avancés en vert, PJ qui changent de banc ; un clic sur un PJ le sélectionne.
+function MoveStrip({ moves, live, onPick, onClear }) {
+  const L = [...moves.entries()].map(([pj, m]) => ({ pj, ...m })).sort((a, b) => b.d - a.d);
+  const late = L.filter(x => x.d > 0), early = L.filter(x => x.d < 0), bench = L.filter(x => x.b);
+  const chip = x => <button key={x.pj} type="button" onClick={() => onPick(x.pj)} title={x.pj + " : départ " + (x.d > 0 ? "retardé de " + x.d : x.d < 0 ? "avancé de " + -x.d : "inchangé") + " j" + (x.b ? ", passe du banc " + x.b[0] + " au banc " + x.b[1] : "")}
+    style={{ all: "unset", cursor: "pointer", position: "relative", display: "inline-flex", alignItems: "center", gap: 4, minHeight: 24, padding: "0 2px", fontSize: 13, fontWeight: 600, color: x.d > 0 ? T.red600 : x.d < 0 ? T.emerald600 : T.ink700, fontVariantNumeric: "tabular-nums" }}>
+    {x.pj} {x.d ? (x.d > 0 ? "+" : "−") + Math.abs(x.d) + " j" : ""}{x.b ? <span style={{ fontWeight: 500, color: T.ink500 }}>banc {x.b[1]}</span> : null}</button>;
+  return <div role="status" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 12px", padding: "6px 12px", margin: "0 0 8px", borderLeft: "3px solid " + (late.length ? T.red600 : early.length ? T.emerald600 : T.ink300), background: T.card, borderRadius: 8, fontSize: 13 }}>
+    <span style={{ color: T.ink500 }}>{live ? "Aperçu" : "Dernière modification"}</span>
+    {!L.length ? <span style={{ color: T.ink700 }}>aucun départ ne bouge</span> : <>
+      {late.length > 0 && <span style={{ color: T.red600, fontWeight: 600 }}>{late.length} départ{late.length > 1 ? "s" : ""} retardé{late.length > 1 ? "s" : ""}</span>}
+      {early.length > 0 && <span style={{ color: T.emerald600, fontWeight: 600 }}>{early.length} avancé{early.length > 1 ? "s" : ""}</span>}
+      {bench.length > 0 && <span style={{ color: T.ink700 }}>{bench.length} changement{bench.length > 1 ? "s" : ""} de banc</span>}
+      <span style={{ display: "inline-flex", flexWrap: "wrap", gap: "0 10px" }}>{L.slice(0, 8).map(chip)}{L.length > 8 && <span style={{ color: T.ink500 }}>et {L.length - 8} autres</span>}</span></>}
+    <span style={{ flex: 1 }} />
+    {!live && <button type="button" onClick={onClear} style={{ all: "unset", cursor: "pointer", position: "relative", minHeight: 24, fontSize: 13, color: T.ink700, textDecoration: "underline", textUnderlineOffset: 3 }}>Effacer</button>}
+  </div>;
+}
+
 function Banner({ tone, children }) {
   const c = { warn: [T.amber100, T.amber600], bad: [T.red100, T.red500], ok: [T.emerald100, T.emerald600] }[tone];
   return <div role="status" style={{ background: c[0], color: c[1], borderRadius: 12, padding: "8px 14px", fontWeight: 500, fontSize: 13, marginBottom: 10 }}>{children}</div>;
@@ -521,7 +542,10 @@ export function PlannerView({ planLoaded, planDoc, rows, closurePeriods, product
   // v550 : tâches enchaînées (seule l'arrivée a une date imposée) et banc automatique, une fois au chargement puis à chaque modification
   useEffect(() => { if (plan && plan.v === 2 && !plan.chained) setPlanState(normalizePlan(plan, cal)); }, [plan, cal]);
   const live0 = preview || (proposal && proposal.plan) || plan;
-  const live = useMemo(() => live0 && live0.v === 2 && live0 !== plan ? normalizePlan(live0, cal) : live0, [live0, plan, cal]);
+  const live = useMemo(() => live0 && live0.v === 2 && live0 !== plan ? normalizePlan(live0, cal, plan) : live0, [live0, plan, cal]); // v860 : plan = avant la modification (bancs)
+  // v860 : écarts de départ (jours calendaires) et changements de banc — pendant l'aperçu par rapport au plan, sinon par rapport au plan d'avant la dernière modification
+  const [lastRef, setLastRef] = useState(null);
+  const moves = useMemo(() => { const ref = live !== plan ? plan : lastRef; return ref && live && live.v === 2 && ref.v === 2 ? pjMoves(ref, live, cal) : null; }, [live, plan, lastRef, cal]);
   const sched = useMemo(() => live && live.v === 2 ? schedule(live, cal) : { nodes: {}, cycle: null }, [live, cal]);
   const load = useMemo(() => live && live.v === 2 ? loadModel(live, sched, cal) : null, [live, sched, cal]);
   const tl = useMemo(() => makeTimeline(sched, ui.px || ui.zoom), [sched, ui.zoom, ui.px]);
@@ -559,13 +583,13 @@ export function PlannerView({ planLoaded, planDoc, rows, closurePeriods, product
   }, [plan, cal]);
 
   const apply = useCallback(np0 => {
-    const np = np0 && np0.v === 2 ? normalizePlan(np0, cal) : np0;
+    const np = np0 && np0.v === 2 ? normalizePlan(np0, cal, plan) : np0;
     if (!np || np === plan) return;
     if (proposal) { setNotice({ tone: "warn", text: "Une proposition est en cours : appliquez-la ou annulez-la d'abord." }); return; }
-    setUndo(u => [...u.slice(-49), plan]); setRedo([]); setPlanState(np); setPreview(null);
+    setUndo(u => [...u.slice(-49), plan]); setRedo([]); setLastRef(plan); setPlanState(np); setPreview(null);
   }, [plan, proposal, cal]);
-  const doUndo = () => { if (!undo.length) return; setRedo(r => [...r, plan]); setPlanState(undo[undo.length - 1]); setUndo(u => u.slice(0, -1)); };
-  const doRedo = () => { if (!redo.length) return; setUndo(u => [...u, plan]); setPlanState(redo[redo.length - 1]); setRedo(r => r.slice(0, -1)); };
+  const doUndo = () => { if (!undo.length) return; setLastRef(plan); setRedo(r => [...r, plan]); setPlanState(undo[undo.length - 1]); setUndo(u => u.slice(0, -1)); };
+  const doRedo = () => { if (!redo.length) return; setLastRef(plan); setUndo(u => [...u, plan]); setPlanState(redo[redo.length - 1]); setRedo(r => r.slice(0, -1)); };
   const undoRef = useRef(null); undoRef.current = { doUndo, doRedo, ro: ui.lock };
   useEffect(() => {
     const k = e => {
@@ -575,13 +599,12 @@ export function PlannerView({ planLoaded, planDoc, rows, closurePeriods, product
     window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
   }, []);
   const onCommit = useCallback((np, info) => {
-    const before = schedule(plan, cal), after = schedule(normalizePlan(np, cal), cal);
+    const after = schedule(normalizePlan(np, cal, plan), cal);
     if (after.cycle) { setPreview(null); setNotice({ tone: "bad", text: "Impossible : cette modification créerait une boucle de liens." }); return; }
     apply(np);
     const parts = [];
     if (info && info.key) { const n = after.nodes[info.key]; if (n && n.s !== null && n.start !== info.want) parts.push("début limité au " + fmtIso(n.start) + " par un lien ou l'ordre de passage"); }
-    const moved = new Set(); Object.keys(after.nodes).forEach(k => { const a = after.nodes[k], b = before.nodes[k]; if (b && a.s !== null && b.s !== null && a.start !== b.start && (!info || a.pj !== info.pj)) moved.add(a.pj); });
-    if (moved.size) { const l = [...moved]; parts.push(moved.size + " autre" + (moved.size > 1 ? "s" : "") + " PJ décalé" + (moved.size > 1 ? "s" : "") + " par les liens : " + l.slice(0, 5).join(", ") + (l.length > 5 ? "…" : "")); }
+    // v860 : les PJ décalés se lisent dans la ligne « Dernière modification » (MoveStrip), en couleur
     setNotice(parts.length ? { tone: "warn", text: parts.join(" · ").replace(/^./, c => c.toUpperCase()) } : null);
   }, [apply, cal, plan]);
   const onError = useCallback(text => setNotice({ tone: "bad", text }), []);
@@ -602,7 +625,7 @@ export function PlannerView({ planLoaded, planDoc, rows, closurePeriods, product
     const lm = loadModel(np, schedule(np, cal), cal);
     setProposal({ plan: np, title, cmp, over: lm.overWeeks, peak: lm.peak, same: JSON.stringify(np) === JSON.stringify(plan) });
   };
-  const acceptProposal = () => { const np = normalizePlan(proposal.plan, cal); setProposal(null); setUndo(u => [...u.slice(-49), plan]); setRedo([]); setPlanState(np); setPreview(null); };
+  const acceptProposal = () => { const np = normalizePlan(proposal.plan, cal, plan); setProposal(null); setUndo(u => [...u.slice(-49), plan]); setRedo([]); setLastRef(plan); setPlanState(np); setPreview(null); };
   const reorder = useCallback((pj, over) => { if (!plan) return; const np = moveTo(plan, pj, over); if (np !== plan) onCommit(np, { pj, key: null, want: null }); }, [plan, onCommit]);
 
   // v221 (demandé : « pouvoir cacher les PJ en slot libre dans le planificateur ») : masqués par défaut (case « Slots libres »)
@@ -746,6 +769,7 @@ export function PlannerView({ planLoaded, planDoc, rows, closurePeriods, product
     </div>}
     {sched.cycle && <Banner tone="bad">Boucle de liens détectée ({sched.cycle.slice(0, 4).map(k => { const x = splitKey(k); return x.pj + " · " + STEP_LABELS[x.step]; }).join(" → ")}…) : certaines dates ne peuvent pas être calculées. Corrigez la colonne Prédécesseurs.</Banner>}
     {notice && <Banner tone={notice.tone}>{notice.text}</Banner>}
+    {moves && !proposal && <MoveStrip moves={moves} live={live !== plan} onPick={pj => setSel({ pj, step: null })} onClear={() => setLastRef(null)} />}
     {/* v292 : le brouillon n'est vu que par vous ; le Gantt, le Calendrier et la Liste affichent le planning publié */}
 
     {/* v208 (demandé : « la charge atelier toujours visible en bas de l'écran ») : la charge colle au bas de l'écran ; en Couloirs elle suit les couloirs */}
@@ -757,7 +781,7 @@ export function PlannerView({ planLoaded, planDoc, rows, closurePeriods, product
       <PlannerChanges summary={chg.summary} planDiff={chg.planDiff || []} hasDetail={!!chg.planDiff} refs={chg.refs} refId={chg.id} setRefId={setRefId} refLabel={chg.label} loadingRefs={hist === null} q={q} onOpenPj={openPj} />
     </div>}
     {!phone && ui.view !== "changes" && (ui.view !== "lanes" || ui.lanesTable) && <div style={{ display: "grid", gridTemplateColumns: selPj && ui.view !== "lanes" ? "minmax(0,1fr) 340px" : "minmax(0,1fr)", gap: 14, alignItems: "start" }}><div style={{ ...CARD, overflow: "clip", minWidth: 0 }}>
-      <PlannerGantt listW={listW} onListW={w => setUi({ listW: w })} testers={testers} onInfo={t => setNotice({ tone: "ok", text: t })} rowH={ui.rowH || 32} onAddTask={pj => { setSel({ pj, step: null }); setTaskPj(pj); setDlg("task"); }} plan={live} basePlan={plan} sched={sched} cal={cal} closurePeriods={closurePeriods} tl={tl} pjs={pjsShown} sel={selPj} setSel={setSel} expanded={exp} toggleExp={toggleExp}
+      <PlannerGantt moves={moves} listW={listW} onListW={w => setUi({ listW: w })} testers={testers} onInfo={t => setNotice({ tone: "ok", text: t })} rowH={ui.rowH || 32} onAddTask={pj => { setSel({ pj, step: null }); setTaskPj(pj); setDlg("task"); }} plan={live} basePlan={plan} sched={sched} cal={cal} closurePeriods={closurePeriods} tl={tl} pjs={pjsShown} sel={selPj} setSel={setSel} expanded={exp} toggleExp={toggleExp}
         showLinks={ui.links} view={ui.view} readOnly={ro} onPreview={setPreview} onCommit={onCommit} onError={onError} onReorder={reorder} scrollRef={gref} onScrollX={setScrollX} showPrio={!ui.hidePrio} maxH={ui.loadHide ? 150 : ui.loadFold !== false ? 200 : ui.loadSmall ? 260 : 360} />
       {ui.view !== "lanes" && loadEl}
     </div>{selPj && ui.view !== "lanes" && <PlannerInspector plan={plan} sched={sched} sel={selPj} readOnly={ro} apply={apply} onClose={() => setSel(null)} onAddTask={pj => { setTaskPj(pj); setDlg("task"); }} />}</div>}

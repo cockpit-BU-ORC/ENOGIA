@@ -62,3 +62,31 @@ test("v550 : banc choisi automatiquement, sauf si on le fixe à la main", () => 
   expect(E.benchConflicts(a, E.schedule(a, cal)).length).toBeLessThan(E.benchConflicts(p, E.schedule(p, cal)).length);
   expect(E.normalizePlan({ ...p, autoBanc: false }, cal).pjs.map(E.benchOf)).toEqual(p.pjs.map(E.benchOf));
 });
+
+// v860 : retarder un PJ ne retarde pas les autres quand l'autre banc est libre (le banc change tout seul), et un PJ qui n'a
+// pas besoin de changer garde son banc.
+test("v860 : banc changé automatiquement pour garder les dates des autres PJ", () => {
+  const cal = E.makeCalendar({});
+  const c = E.normalizePlan(E.setRules(E.chainPins(E.initPlanFromRows(rows, cal), cal), { banc: true }), cal);
+  const s0 = E.schedule(c, cal);
+  const benches0 = c.pjs.map(E.benchOf);
+  // PJ471 : production + 4 jours → ses tests se décalent
+  const pr = s0.nodes["PJ471|production"];
+  const m = E.normalizePlan(E.setStep(c, "PJ471", "production", { dur: pr.dur + 4 }), cal, c), s1 = E.schedule(m, cal);
+  const late = rows.map(r => r.pj).filter(pj => pj !== "PJ471" && s1.nodes[pj + "|depart"].s > s0.nodes[pj + "|depart"].s);
+  expect(late).toEqual([]);
+  expect(E.benchConflicts(m, s1).length).toBe(0);
+  // rien ne change → aucun banc ne change
+  expect(E.normalizePlan(c, cal).pjs.map(E.benchOf)).toEqual(benches0);
+});
+
+test("v860 : pjMoves donne l'écart du départ (rouge = plus tard) et le changement de banc", () => {
+  const cal = E.makeCalendar({});
+  const c = E.normalizePlan(E.setRules(E.chainPins(E.initPlanFromRows(rows, cal), cal), { banc: true }), cal);
+  const pr = E.schedule(c, cal).nodes["PJ471|production"];
+  const m = E.normalizePlan(E.setStep(c, "PJ471", "production", { dur: pr.dur + 4 }), cal, c);
+  const mv = E.pjMoves(c, m, cal);
+  expect(mv.get("PJ471").d).toBeGreaterThan(0);
+  expect(mv.has("PJ474")).toBe(false);
+  expect(E.pjMoves(c, c, cal).size).toBe(0);
+});

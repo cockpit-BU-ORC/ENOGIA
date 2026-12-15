@@ -59,6 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- dans le planificateur, une modification du brouillon passe par `normalizePlan(np, cal, plan)` (plan d’avant) : les bancs se répartissent pour ne pas décaler les PJ non modifiés (`splitBenches` + `movedTests`) ; ce qui bouge se lit par `pjMoves` (rouge = plus tard, vert = plus tôt). (V860)
 - un petit bouton qui doit grandir au doigt prend `var(--e-tap, Npx)` (40 px sur écran tactile, sa taille sinon) ; une fin de lot se vérifie par `node scripts/audit/run.js pl,pd,ll,tl` (téléphone droit, sombre, couché, tablette). (V859)
 - dans la RAI, un point ajouté, retiré ou renommé (composant ou étape de l’inspection visuelle) passe par `compAdd` (`sec`) / `compOff` / `labels` et se recopie entre machines par `copyAdds` ; une modification de la machine vit dans `R.mods` (photos : `ref` = son id), une photo d’ensemble porte `ref` = `GEN_REF` ; une photo se prend à la caméra et aussi depuis la galerie (champ sans `capture`) ; au téléphone, le passeport ne tourne pas ses pages au glisser et rouvre la machine et la page après un rechargement (`keepPassPj`) ; un lecteur de caméra qui lit un texte se tient en portrait (`holdPortrait`). (V858)
 - sur un écran bas (500 px de haut au plus, téléphone couché), une zone qui défile prend la hauteur de l’écran sous la barre du haut (`useFitHeight`), jamais la seule place restante ; un changement de mise en page se vérifie aussi par `node scripts/audit/run.js ll,pd` (couché, sombre). (V857)
@@ -305,12 +306,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V860** : **Planificateur** : départs retardés en rouge, avancés en vert pendant un glisser et après chaque modification (ligne « Dernière modification », trait sur la ligne du PJ) ; les tests changent de banc tout seuls pour que les autres PJ gardent leurs dates.
 - **V859** : **Téléphone et tablette** : relevé complet des 65 pages (droit, sombre, couché, tablette) ; Vitesses en cartes, touches de l’Écran atelier à 12 px, cibles de KPI › Capacité et de la CoTech à 40 px au doigt.
 - **V858** : **RAI** : Modifications (texte + photos) et Photos d’ensemble ; étapes de l’inspection visuelle modifiables ; désignations proposées d’après les autres RAI ; copie des ajouts vers les machines du projet ; téléphone : plus de page tournée au glisser, retour sur la RAI après l’appareil photo, galerie, lecteur de S/N en portrait.
 - **V857** : **Téléphone couché et sombre** : barre du haut d’une ligne qui se cache, zones qui défilent à la hauteur de l’écran sous 500 px ; libellés gris lisibles en sombre (accesseurs) ; relevé `ll` dans `check:audit`.
 - **V856** : **Galerie** : avec `?demo`, cache Firestore en mémoire ; plus d’erreur « INTERNAL ASSERTION FAILED » quand la galerie est ouverte dans plusieurs cadres.
 - **V855** : **Téléphone, le menu du bas** : ampoule, messages, barres d'enregistrement et stock de Turbines se posent au-dessus du menu du bas.
-- **V854** : **Téléphone, les cibles** : retour de la barre du haut, ruban de la fiche, liens, recherches et cases à cocher à 24 px au moins.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

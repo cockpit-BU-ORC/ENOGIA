@@ -731,11 +731,38 @@ export function setStepMeta(plan, pj, key, patch) {
   const np = clonePlan(plan); const p = np.pjs.find(x => x.pj === pj); if (!p || !p.steps[key]) return plan;
   p.steps[key] = { ...p.steps[key], ...patch }; return np;
 }
-// Répartit les tests sur les 2 bancs : dans l'ordre des débuts, chaque PJ va sur le banc libéré le plus tôt.
-export function splitBenches(plan, cal) {
-  const s = schedule({ ...plan, rules: { ...rulesOf(plan), banc: false } }, cal); const np = clonePlan(plan); const free = { 1: -Infinity, 2: -Infinity };
-  np.pjs.map(p => ({ p, n: s.nodes[nodeKey(p.pj, "tests")] })).filter(x => x.p.steps.tests && x.n && x.n.s !== null).sort((a, b) => a.n.s - b.n.s)
-    .forEach(({ p, n }) => { const b = free[1] < n.s ? 1 : free[2] < n.s ? 2 : (free[1] <= free[2] ? 1 : 2); p.steps.tests = { ...p.steps.tests, banc: b }; free[b] = Math.max(free[b], n.f); });
+// Répartit les tests sur les 2 bancs et fixe l'ordre de passage de chaque banc (plan.order.banc).
+// v860 (demandé : « à chaque modif sur un PJ, beaucoup de PJ bougent ; l'outil doit changer de banc automatiquement pour garder
+// l'ordo comme tel ») : la file de chaque banc se compte avec les vrais débuts (une machine attend la fin de la précédente, en
+// demi-journées). Les PJ non modifiés passent d'abord, dans l'ordre de leurs débuts, sur le banc où ils commencent le plus tôt
+// (à égalité, ils gardent leur banc). Les PJ modifiés (opts.moved) se glissent ensuite là où ils retardent le moins les autres,
+// puis là où ils commencent le plus tôt. Un test déjà commencé (avant opts.today, indice ×2) garde son banc.
+export function splitBenches(plan, cal, opts = {}) {
+  const s = opts.free || schedule({ ...plan, rules: { ...rulesOf(plan), banc: false } }, cal); const np = clonePlan(plan);
+  const today = opts.today != null ? opts.today : cal.idxOnOrAfter(new Date().toISOString().slice(0, 10)) * 2;
+  const moved = opts.moved || new Set();
+  const items = np.pjs.map((p, i) => ({ p, i, n: s.nodes[nodeKey(p.pj, "tests")] })).filter(x => x.p.steps.tests && x.n && x.n.s !== null)
+    .map(x => ({ p: x.p, i: x.i, pj: x.p.pj, s2: x.n.s2, d2: x.n.d2, cur: benchOf(x.p), lock: x.n.s2 < today })).sort((a, b) => a.s2 - b.s2 || a.i - b.i);
+  const Q = { 1: [], 2: [] };
+  const run = (q, from) => { for (let k = from; k < q.length; k++) { const e = q[k], prev = k ? q[k - 1].e : -Infinity; e.s = Math.max(e.s2, prev + 1); e.e = e.s + e.d2 - 1; } };
+  items.filter(x => !moved.has(x.pj) || x.lock).forEach(x => {
+    const end = b => (Q[b].length ? Q[b][Q[b].length - 1].e : -Infinity), at = b => Math.max(x.s2, end(b) + 1);
+    const b = x.lock ? x.cur : at(1) === at(2) ? x.cur : at(1) < at(2) ? 1 : 2;
+    Q[b].push({ ...x }); run(Q[b], Q[b].length - 1); x.b = b;
+  });
+  items.filter(x => moved.has(x.pj) && !x.lock).forEach(x => {
+    const cands = [];
+    [1, 2].forEach(b => { for (let k = 0; k <= Q[b].length; k++) {
+      const q = Q[b].map(e => ({ ...e })); q.splice(k, 0, { ...x }); run(q, k);
+      const harm = q.reduce((t, e, j) => t + (j > k ? e.s - Q[b][j - 1].s : 0), 0);
+      cands.push({ b, q, c: [harm, q[k].s, b === x.cur ? 0 : 1, k] }); // retard causé aux autres, puis début, puis banc gardé
+    } });
+    const best = cands.reduce((m, o) => { const j = o.c.findIndex((v, t) => v !== m.c[t]); return j >= 0 && o.c[j] < m.c[j] ? o : m; });
+    Q[best.b] = best.q; x.b = best.b;
+  });
+  items.forEach(x => { x.p.steps.tests = { ...x.p.steps.tests, banc: x.b }; });
+  const done = [...Q[1], ...Q[2]].sort((a, b) => a.s - b.s || a.i - b.i).map(e => e.pj);
+  np.order = { ...(np.order || {}), banc: done };
   return np;
 }
 // Ajoute une tâche libre rattachée à une phase et une ressource, placée après une autre tâche du même PJ (lien fin → début).
@@ -775,7 +802,7 @@ export function newPjPlan(plan, cal, o) {
 // machines dans l'ordre où elles arrivent, sans en faire passer une plus tardive devant.
 export function benchOrderByStart(plan, cal) {
   const s = schedule({ ...plan, rules: { ...rulesOf(plan), banc: false } }, cal);
-  const at = p => { const n = s.nodes[nodeKey(p.pj, "tests")]; return n && n.s !== null ? n.s : 1e9; };
+  const at = p => { const n = s.nodes[nodeKey(p.pj, "tests")]; return n && n.s !== null ? n.s2 : 1e9; }; // v860 : en demi-journées, comme splitBenches
   const ids = (plan.pjs || []).filter(p => p.steps && p.steps.tests).slice().sort((a, b) => at(a) - at(b)).map(p => p.pj);
   const np = clonePlan(plan); np.order = { ...(np.order || {}), banc: ids }; return np;
 }
@@ -850,16 +877,36 @@ export function chainPins(plan, cal) {
 }
 // Bancs choisis automatiquement (plan.autoBanc, oui par défaut) : chaque machine sur le banc libre le plus tôt ; avec la règle
 // « une machine à la fois par banc », l'ordre de passage suit les débuts.
-export function autoBench(plan, cal) {
+// v860 : prev = le plan avant la modification ; les PJ dont les tests bougent (calcul sans la règle des bancs) sont « modifiés ».
+export function movedTests(prev, plan, cal, free) {
+  const out = new Set(); if (!prev || prev.v !== 2) return out;
+  const a = schedule({ ...prev, rules: { ...rulesOf(prev), banc: false } }, cal), b = free || schedule({ ...plan, rules: { ...rulesOf(plan), banc: false } }, cal);
+  (plan.pjs || []).forEach(p => { const k = nodeKey(p.pj, "tests"), x = a.nodes[k], y = b.nodes[k]; if (y && y.s !== null && (!x || x.s2 !== y.s2 || x.d2 !== y.d2)) out.add(p.pj); });
+  return out;
+}
+export function autoBench(plan, cal, prev) {
   if (!plan || plan.v !== 2 || plan.autoBanc === false) return plan;
-  let np = splitBenches(plan, cal);
-  if (rulesOf(np).banc) np = benchOrderByStart(np, cal);
+  const free = schedule({ ...plan, rules: { ...rulesOf(plan), banc: false } }, cal);
+  const np = splitBenches(plan, cal, { free, moved: movedTests(prev, plan, cal, free) });
   const same = np.pjs.every((p, i) => !p.steps.tests || (plan.pjs[i] && plan.pjs[i].steps.tests && benchOf(p) === benchOf(plan.pjs[i])));
   return same && JSON.stringify(np.order) === JSON.stringify(plan.order) ? plan : np;
 }
+// v860 : ce qui bouge d'un plan à l'autre, par PJ : écart du départ en jours calendaires (d, + = plus tard) et changement de
+// banc (b = [avant, après]) ; seuls les PJ qui bougent sont rendus. Sans départ, la dernière date du PJ.
+export function pjMoves(ref, plan, cal) {
+  const a = schedule(ref, cal), z = schedule(plan, cal), out = new Map();
+  const end = (s, p) => { const d = s.nodes[nodeKey(p.pj, "depart")]; if (d && d.finish) return d.finish; let m = null; stepKeysOf(p).forEach(k => { const n = s.nodes[nodeKey(p.pj, k)]; if (n && n.finish && (!m || n.finish > m)) m = n.finish; }); return m; };
+  (plan.pjs || []).forEach(p => {
+    const q = (ref.pjs || []).find(x => x.pj === p.pj); if (!q) return;
+    const e0 = end(a, q), e1 = end(z, p); const d = e0 && e1 ? dayNum(e1) - dayNum(e0) : 0;
+    const b = p.steps.tests && q.steps.tests && benchOf(p) !== benchOf(q) ? [benchOf(q), benchOf(p)] : null;
+    if (d || b) out.set(p.pj, { d, b });
+  });
+  return out;
+}
 // Les deux, après chaque modification du brouillon
-export function normalizePlan(plan, cal) {
+export function normalizePlan(plan, cal, prev) {
   if (!plan || plan.v !== 2) return plan;
   const hasPin = plan.pjs.some(p => stepKeysOf(p).some((k, i) => i > 0 && p.steps[k] && p.steps[k].snet));
-  return autoBench(!plan.chained || hasPin ? chainPins(plan, cal) : plan, cal);
+  return autoBench(!plan.chained || hasPin ? chainPins(plan, cal) : plan, cal, prev);
 }

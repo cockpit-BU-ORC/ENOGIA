@@ -7741,3 +7741,12 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - `scripts/audit/crawl.js` : le repère « hauteur » ignore les fonds de fenêtre plein écran et les éléments collants de côté seulement.
 - Restent signalés à tort : couverture de la fiche de tests (texte sur la teinte de la couverture), coches transparentes des cases non cochées (Livrables).
 - Aucune clé `localStorage`.
+
+## V860 — Planificateur : avance et retard en couleur, bancs qui s’échangent
+
+- Demandé : « dans le planificateur, je dois voir plus rapidement (avec des couleurs) si je retarde ou avance quand je fais des modifs ; à chaque modif sur un PJ, beaucoup de PJ bougent, j’aimerais que l’outil change de banc automatiquement pour garder l’ordo comme tel ».
+- `src/planner/engine.js` : `splitBenches(plan, cal, { moved, today, free })` (file réelle par banc, PJ non modifiés d’abord, PJ modifiés glissés au moindre retard des autres, ordre de passage écrit dans `order.banc`), `movedTests`, `autoBench(plan, cal, prev)`, `normalizePlan(plan, cal, prev)`, `pjMoves` ; `benchOrderByStart` trie en demi-journées.
+- `src/planner/Planner.js` : `MoveStrip`, `lastRef` (plan d’avant la dernière modification), `normalizePlan(…, plan)` partout où une modification s’applique.
+- `src/planner/PlannerGantt.js` : prop `moves` (trait de couleur en tête de ligne, « +N j », « B2 »).
+- `src/planner/bench.test.js` : 2 tests.
+- Aucune clé `localStorage`.

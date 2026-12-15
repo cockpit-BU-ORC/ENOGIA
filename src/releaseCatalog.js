@@ -2776,4 +2776,8 @@ export const RELEASE_CATALOG = [
     ["Relevé", "Relevé complet pl, pd, ll, tl (65 pages) : défauts réels corrigés ; check:audit n’alerte plus sur les fonds de fenêtre plein écran ni sur un élément collant de côté seulement."],
     ["Corrections", "Vitesses (ChecklistsView, .e-vib-grid en cartes ≤ 700 px) ; touches de l’Écran atelier à 12 px au moins ; KPI › Capacité : pas à pas et liens à 40 px au doigt (--e-tap) ; « Ouvrir la CoTech » (CotechMine) à 40 px au doigt."],
   ] },
+  { v: "860", t: "Planificateur : avance et retard en couleur, bancs qui s’échangent", items: [
+    ["Couleurs", "MoveStrip (Planner.js) : « Aperçu » pendant un glisser, « Dernière modification » ensuite (Effacer) ; PJ retardés en rouge, avancés en vert, changements de banc ; trait rouge / vert en tête de la ligne du PJ et écart « +N j » dans le Gantt (pjMoves, engine.js)."],
+    ["Bancs", "splitBenches : file réelle de chaque banc en demi-journées ; les PJ non modifiés passent d’abord (banc gardé à égalité), les PJ modifiés (movedTests) se glissent là où ils retardent le moins les autres ; un test commencé garde son banc ; normalizePlan(plan, cal, prev)."],
+  ] },
 ];

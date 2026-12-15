@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v860",
+    date: "2026-12-15",
+    title: "V860 : planificateur, avance et retard en couleur, bancs qui s’échangent",
+    items: [
+      { t: "Planificateur", d: "Pendant un glisser et après chaque modification, une ligne montre les départs retardés en rouge et avancés en vert (+N j / −N j), aussi sur la ligne du PJ dans le Gantt." },
+      { t: "Planificateur", d: "Quand un PJ bouge, ses tests changent de banc tout seuls pour que les autres machines gardent leurs dates." },
+    ] },
+  {
     id: "2026-12-v859",
     date: "2026-12-15",
     title: "V859 : téléphone et tablette, derniers détails",
