@@ -90,7 +90,7 @@ const LANES = [
   { id: "dep", step: "depart", title: "Départs", ms: true },
 ];
 
-export function PlannerLanes({ plan, basePlan, sched, cal, closurePeriods, load, tl, sel, setSel, readOnly, onPreview, onCommit, scrollRef, laneH, onScrollX }) {
+export function PlannerLanes({ plan, basePlan, sched, cal, closurePeriods, load, tl, sel, setSel, readOnly, onPreview, onCommit, scrollRef, laneH, onScrollX, moves = null }) {
   // v211 : hauteur réglable en continu (curseur) — laneH = hauteur de barre en px (ou s / m / l des versions précédentes)
   // v744 (maquette v745, points 2 et 6) : partie visible (étiquettes jamais coupées au bord gauche) et hauteur de l'écran
   const [fitRef, fitH] = useFitHeight({ min: 260 }); const [visL, setVisL] = useState(0);
@@ -99,6 +99,9 @@ export function PlannerLanes({ plan, basePlan, sched, cal, closurePeriods, load,
   const [TR, BH, PAD, MINH, FS] = [bh + 4, bh, Math.max(3, Math.round(bh * 0.4)), Math.max(26, Math.round(bh * 2.6)), Math.max(9, Math.min(12, Math.round(bh * 0.62 * 2) / 2))];
   const { lo, px, W } = tl; const nodes = sched.nodes; const base = basePlan || plan;
   const rules = rulesOf(plan);
+  // v861 : écart du départ dû à la dernière modification, écrit après la date du départ (rouge = plus tard, vert = plus tôt)
+  const mvTxt = pj => { const m = moves && moves.get(pj); return m && m.d ? (m.d > 0 ? "+" : "−") + Math.abs(m.d) + " j" : ""; };
+  const mvCol = pj => (moves.get(pj).d > 0 ? T.red600 : T.emerald600);
   const names = useMemo(() => { const m = {}; plan.pjs.forEach(p => { m[p.pj] = p.nomProjet || ""; }); return m; }, [plan]);
   const ranks = useMemo(() => ({ prod: orderOf(plan, "prod"), banc: orderOf(plan, "banc") }), [plan]);
   const changed = useMemo(() => {
@@ -116,7 +119,7 @@ export function PlannerLanes({ plan, basePlan, sched, cal, closurePeriods, load,
         if (l.banc && benchOf(p) !== l.banc) return;
         const key = nodeKey(p.pj, l.step), n = nodes[key]; if (!n || n.s === null) return;
         const a = dayNum(n.start), b = dayNum(n.finish);
-        if (l.ms) { const cx = (a - lo + 0.5) * px; arr.push({ pj: p.pj, key, n, cx, from: cx - 6, to: cx + 12 + (p.pj.length + fmtShort(n.start).length + 1) * 6.4 }); } // v744 : jalon daté
+        if (l.ms) { const cx = (a - lo + 0.5) * px; arr.push({ pj: p.pj, key, n, cx, from: cx - 6, to: cx + 12 + (p.pj.length + fmtShort(n.start).length + 1 + (l.step === "depart" && mvTxt(p.pj) ? mvTxt(p.pj).length + 1 : 0)) * 6.4 }); } // v744 : jalon daté
         else { const hL = n.pm ? px / 2 : 0, x = (a - lo) * px + hL, w = Math.max(px / 2, (b - a + 1) * px - hL - (n.am ? px / 2 : 0)), tw = p.pj.length * FS * 0.62 + 12, out = w < tw + 4; arr.push({ pj: p.pj, key, n, x, w, out, from: x, to: x + w + (out ? tw + 6 : 0) }); }
       });
       arr.sort((p, q) => p.from - q.from);
@@ -126,7 +129,7 @@ export function PlannerLanes({ plan, basePlan, sched, cal, closurePeriods, load,
       out.push({ ...l, y, h, items: arr }); y += h;
     });
     return { lanes: out, H: y, pos };
-  }, [plan, nodes, lo, px, TR, BH, PAD, MINH, FS]);
+  }, [plan, nodes, lo, px, TR, BH, PAD, MINH, FS, moves]); // eslint-disable-line react-hooks/exhaustive-deps -- mvTxt ne lit que moves
 
   // ── glisser-déposer ──
   const [edit, setEdit] = useState(null); const dragged = useRef(0); // v254 : fenêtre d'édition ; dragged = un glisser vient de finir (le clic qui suit ne l'ouvre pas)
@@ -266,7 +269,7 @@ export function PlannerLanes({ plan, basePlan, sched, cal, closurePeriods, load,
                 return (<div key={it.key} {...common} onPointerDown={e => startDrag(e, { kind: "move", pj: it.pj, step: l.step, key: it.key, node: n })} onClick={() => { setSel({ pj: it.pj, step: l.step }); if (!readOnly && Date.now() - dragged.current > 300) setEdit({ it, step: l.step }); }}
                   style={{ position: "absolute", left: cutM ? visL + 4 : it.cx - 6, top: y, height: BH, ...(cutM ? { background: l.ms ? C.panel : C.bg, paddingRight: 4 } : {}), display: "flex", alignItems: "center", gap: 6, opacity: dim ? 0.3 : 1, cursor: readOnly ? "default" : "grab", zIndex: on ? 5 : 2, whiteSpace: "nowrap" }}>
                   <span style={{ display: cutM ? "none" : undefined, width: 11, height: 11, background: col, transform: "rotate(45deg)", borderRadius: 4, outline: on ? "2px solid " + C.ink : ch ? "2px dashed #E08A00" : "none", outlineOffset: 2, flex: "none", marginLeft: 0 }} />
-                  <span style={{ fontSize: FS + 0.5, fontWeight: 600, color: on ? C.ink : C.ink2, fontFamily: T.fontDisplay }}>{cutM ? "← " : ""}{it.pj} <span style={{ fontFamily: FONT, fontWeight: 400, color: C.ink3 }}>{fmtShort(n.start)}</span></span>
+                  <span style={{ fontSize: FS + 0.5, fontWeight: 600, color: on ? C.ink : C.ink2, fontFamily: T.fontDisplay }}>{cutM ? "← " : ""}{it.pj} <span style={{ fontFamily: FONT, fontWeight: 400, color: C.ink3 }}>{fmtShort(n.start)}</span>{l.step === "depart" && mvTxt(it.pj) && <span title="Écart du départ dû à la dernière modification" style={{ fontFamily: FONT, color: mvCol(it.pj), fontVariantNumeric: "tabular-nums" }}> {mvTxt(it.pj)}</span>}</span>
                 </div>);
               }
               return (<div key={it.key} {...common} onPointerDown={e => startDrag(e, { kind: "move", pj: it.pj, step: l.step, key: it.key, node: n })} onClick={() => { setSel({ pj: it.pj, step: l.step }); if (!readOnly && Date.now() - dragged.current > 300) setEdit({ it, step: l.step }); }}

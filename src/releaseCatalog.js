@@ -2780,4 +2780,7 @@ export const RELEASE_CATALOG = [
     ["Couleurs", "MoveStrip (Planner.js) : « Aperçu » pendant un glisser, « Dernière modification » ensuite (Effacer) ; PJ retardés en rouge, avancés en vert, changements de banc ; trait rouge / vert en tête de la ligne du PJ et écart « +N j » dans le Gantt (pjMoves, engine.js)."],
     ["Bancs", "splitBenches : file réelle de chaque banc en demi-journées ; les PJ non modifiés passent d’abord (banc gardé à égalité), les PJ modifiés (movedTests) se glissent là où ils retardent le moins les autres ; un test commencé garde son banc ; normalizePlan(plan, cal, prev)."],
   ] },
+  { v: "861", t: "Planificateur : écart du départ dans les Couloirs", items: [
+    ["Couloirs", "PlannerLanes reçoit moves (pjMoves) : « +N j » / « −N j » après la date du jalon de départ, rouge = plus tard, vert = plus tôt ; la place de l’étiquette en tient compte."],
+  ] },
 ];

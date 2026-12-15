@@ -306,12 +306,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V861** : **Planificateur** : dans les Couloirs, le départ d’un PJ déplacé par la dernière modification porte « +N j » en rouge ou « −N j » en vert.
 - **V860** : **Planificateur** : départs retardés en rouge, avancés en vert pendant un glisser et après chaque modification (ligne « Dernière modification », trait sur la ligne du PJ) ; les tests changent de banc tout seuls pour que les autres PJ gardent leurs dates.
 - **V859** : **Téléphone et tablette** : relevé complet des 65 pages (droit, sombre, couché, tablette) ; Vitesses en cartes, touches de l’Écran atelier à 12 px, cibles de KPI › Capacité et de la CoTech à 40 px au doigt.
 - **V858** : **RAI** : Modifications (texte + photos) et Photos d’ensemble ; étapes de l’inspection visuelle modifiables ; désignations proposées d’après les autres RAI ; copie des ajouts vers les machines du projet ; téléphone : plus de page tournée au glisser, retour sur la RAI après l’appareil photo, galerie, lecteur de S/N en portrait.
 - **V857** : **Téléphone couché et sombre** : barre du haut d’une ligne qui se cache, zones qui défilent à la hauteur de l’écran sous 500 px ; libellés gris lisibles en sombre (accesseurs) ; relevé `ll` dans `check:audit`.
 - **V856** : **Galerie** : avec `?demo`, cache Firestore en mémoire ; plus d’erreur « INTERNAL ASSERTION FAILED » quand la galerie est ouverte dans plusieurs cadres.
-- **V855** : **Téléphone, le menu du bas** : ampoule, messages, barres d'enregistrement et stock de Turbines se posent au-dessus du menu du bas.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

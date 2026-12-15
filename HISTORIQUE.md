@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V855** : **Téléphone, le menu du bas** : ampoule, messages, barres d'enregistrement et stock de Turbines se posent au-dessus du menu du bas.
 - **V854** : **Téléphone, les cibles** : retour de la barre du haut, ruban de la fiche, liens, recherches et cases à cocher à 24 px au moins.
 - **V853** : **Téléphone, les fenêtres** : SAV, connecteur Claude, Finance (jalon, statut), Hypothèses de Capacité, livret et Vues de la Liste tiennent dans 375 px.
 - **V852** : **Téléphone, lot 11** : fil des étapes de la fiche de tests en liste, versions du livret et livrables Produit en lignes, passeports récents en grille ; plus aucune page ne défile de côté à 375 px.

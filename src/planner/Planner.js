@@ -774,7 +774,7 @@ export function PlannerView({ planLoaded, planDoc, rows, closurePeriods, product
 
     {/* v208 (demandé : « la charge atelier toujours visible en bas de l'écran ») : la charge colle au bas de l'écran ; en Couloirs elle suit les couloirs */}
     {!phone && ui.view === "lanes" && <div style={{ ...CARD, overflow: "clip", marginBottom: 12 }}>
-      <PlannerLanes laneH={laneBH} plan={lanesPlan} basePlan={plan} sched={sched} cal={cal} closurePeriods={closurePeriods} load={load} tl={tl} sel={selPj} setSel={setSel} readOnly={ro} onPreview={setPreview} onCommit={onCommit} scrollRef={lref} onScrollX={setScrollX} />
+      <PlannerLanes moves={moves} laneH={laneBH} plan={lanesPlan} basePlan={plan} sched={sched} cal={cal} closurePeriods={closurePeriods} load={load} tl={tl} sel={selPj} setSel={setSel} readOnly={ro} onPreview={setPreview} onCommit={onCommit} scrollRef={lref} onScrollX={setScrollX} />
       {loadEl}
     </div>}
     {!phone && ui.view === "changes" && chg && <div style={{ ...CARD, overflow: "hidden" }}>

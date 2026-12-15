@@ -7750,3 +7750,9 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - `src/planner/PlannerGantt.js` : prop `moves` (trait de couleur en tête de ligne, « +N j », « B2 »).
 - `src/planner/bench.test.js` : 2 tests.
 - Aucune clé `localStorage`.
+
+## V861 — Planificateur : écart du départ dans les Couloirs
+
+- Demandé : « Lot suivant » : la V860 colorait l’écart du départ dans le Gantt et la Liste, pas dans les Couloirs.
+- `src/planner/PlannerLanes.js` (prop `moves`), `src/planner/Planner.js` (passe `moves`).
+- Aucune clé `localStorage`.
