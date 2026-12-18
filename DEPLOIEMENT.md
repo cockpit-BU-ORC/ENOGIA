@@ -7828,3 +7828,9 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - `App.js` : `assistCtx` (adresse, `setAsk`, `saveTests`, `testsAdmin`, noms) → `HomeView` → `RoleHome`. Galerie : `DEMO_ASSIST` (accueils, sans écriture).
 - Clé `localStorage` : `enogia_assist_<adresse>` (réglages, propositions ignorées ou appliquées, journal).
 - Limite : journal et réglages gardés sur l’appareil (pas de nouveau document Firestore ni de règle à déployer).
+
+## V871 — Disponibilités SAV sur toute l’année suivante
+
+- Demandé : « Le calendrier du SAV est bloqué max en février. J’ai besoin de voir toute l’année 2027 ».
+- Le planning des équipes allait déjà jusqu’au 31 décembre de l’année suivante (`planDays`, V697) ; le calendrier des Disponibilités (`DispoView`) s’arrêtait après 100 jours ouvrés (vers février). Il va maintenant jusqu’au 31 décembre de l’année suivante (600 jours ouvrés au plus).
+- Aucune clé `localStorage` ; fichier touché : `src/components/SavPage.js`.

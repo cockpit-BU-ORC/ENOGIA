@@ -2819,4 +2819,7 @@ export const RELEASE_CATALOG = [
     ["Module", "src/assistant.js (testé) : relanceProposals (mes demandes de commentaire en retard, sans relance depuis 2 jours), referentProposals (machine au banc sous 14 jours sans référent : testeur le moins chargé à ±3 semaines), pickProposals (3 au plus, réglages, ignorées), decide (journal de 30 décisions), réglages et journal en localStorage par personne."],
     ["Cadran", "AssistantCard (RoleHome W.assistant, catalogue « Demandes », accueils par défaut) : question en mots, « Comment c’est calculé ? » (HowTo), action pleine · Ouvrir le PJ · Ignorer (avec un mot) ; écriture après 5 s (« Annuler »), écrite aussi si l’accueil se ferme ; relance = setAsk { nudge }, référent = saveTests (admins de Tests)."],
   ] },
+  { v: "871", t: "Disponibilités SAV jusqu’à la fin de l’année suivante", items: [
+    ["SAV / MES", "DispoView (SavPage.js) : jours ouvrés du lundi 8 semaines avant aujourd’hui jusqu’au 31 décembre de l’année suivante (600 au plus), au lieu de 100 jours ouvrés (arrêt vers février) ; même borne que planDays (planning des équipes)."],
+  ] },
 ];

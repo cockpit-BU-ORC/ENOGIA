@@ -567,7 +567,7 @@ function ResaPanel({ resa, onResa, n }) {
   </Panel>;
 }
 function DispoView({ techs, dispo, inters, onSave, onTeam, resa, onResa }) {
-  const t0 = todayIso(), days = useMemo(() => { const out = []; let d = addDaysIso(mondayOf(t0), -56); while (out.length < 100) { if (!isWE(d)) out.push(d); d = addDaysIso(d, 1); } return out; }, [t0]); // v423 : 8 semaines de passé
+  const t0 = todayIso(), days = useMemo(() => { const out = []; let d = addDaysIso(mondayOf(t0), -56); const end = (Number(t0.slice(0, 4)) + 1) + "-12-31"; while (d <= end && out.length < 600) { if (!isWE(d)) out.push(d); d = addDaysIso(d, 1); } return out; }, [t0]); // v423 : 8 semaines de passé ; v871 (demandé : « voir toute l'année 2027 ») : jusqu'au 31 décembre de l'année suivante, comme le planning des équipes (ex-100 jours ouvrés, arrêt vers février)
   const dispoSc = useRef(null); useEffect(() => { const el = dispoSc.current; if (el) el.scrollLeft = 40 * 46; }, []); // ouverture sur la semaine en cours (v793 : cases de 46 px)
   const [form, setForm] = useState(null); // { name, from, to, kind }
   const P = n => dispo[n] || {};

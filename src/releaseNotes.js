@@ -7,6 +7,13 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v871",
+    date: "2026-12-18",
+    title: "V871 : disponibilités SAV sur toute l’année suivante",
+    items: [
+      { t: "SAV / MES", d: "Le calendrier des disponibilités va jusqu’au 31 décembre de l’année suivante (toute l’année 2027), comme le planning des équipes : congés et formations se posent aussi loin que nécessaire." },
+    ] },
+  {
     id: "2026-12-v870",
     date: "2026-12-15",
     title: "V870 : l’assistant propose, vous validez",
