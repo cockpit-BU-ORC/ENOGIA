@@ -2822,4 +2822,7 @@ export const RELEASE_CATALOG = [
   { v: "871", t: "Disponibilités SAV jusqu’à la fin de l’année suivante", items: [
     ["SAV / MES", "DispoView (SavPage.js) : jours ouvrés du lundi 8 semaines avant aujourd’hui jusqu’au 31 décembre de l’année suivante (600 au plus), au lieu de 100 jours ouvrés (arrêt vers février) ; même borne que planDays (planning des équipes)."],
   ] },
+  { v: "872", t: "Cadran Équipe et ressources repliable (SAV / MES › Disponibilités)", items: [
+    ["SAV / MES", "DispoView : bouton « Réduire / Afficher » (aria-expanded) dans l’en-tête du cadran ; replié, une ligne « N dans les ressources sur M · K disponibles aujourd’hui » ; localStorage enogia_sav_team_open."],
+  ] },
 ];

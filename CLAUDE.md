@@ -312,12 +312,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V872** : **SAV / MES** : dans Disponibilités, le cadran « Équipe et ressources » se replie en une ligne (choix gardé sur l’appareil).
 - **V871** : **SAV / MES** : le calendrier des disponibilités va jusqu’au 31 décembre de l’année suivante (toute l’année 2027), comme le planning des équipes.
 - **V870** : **Accueil** : cadran « L’assistant propose » — relancer mes demandes en retard, référent des tests d’une machine qui arrive au banc ; 5 s pour annuler, calcul affiché, journal.
 - **V869** : **Connexion sans internet** : code personnel (ou Windows Hello / empreinte) activé appareil par appareil ; 6 chiffres au moins, ~1 s par essai, 5 erreurs = appareil vidé, 7 jours après la dernière connexion Google.
 - **V868** : **Relevé d’écran** : fenêtres ouvertes depuis une ligne relevées aussi ; numéro d’étape du livret lisible (`inkTone`), traits d’étapes plus faciles à toucher, auteur des livrables en 12 px.
 - **V867** : **Relevé d’écran** : menus et fenêtres relevés aussi (`AUDIT_POPUPS=1`) ; filtre de colonne et cloche de Production ORC gardés dans l’écran.
-- **V866** : **Achats / Appro** : au téléphone, les cartes d’une fiche se filtrent (à suivre, en retard, toutes).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

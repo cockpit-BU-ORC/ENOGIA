@@ -7,6 +7,13 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v872",
+    date: "2026-12-18",
+    title: "V872 : cadran Équipe repliable dans Disponibilités",
+    items: [
+      { t: "SAV / MES", d: "Dans Disponibilités, « Équipe et ressources » se replie (« Réduire ») en une ligne : combien comptent dans les ressources et combien sont disponibles aujourd’hui. Le choix est gardé sur l’appareil." },
+    ] },
+  {
     id: "2026-12-v871",
     date: "2026-12-18",
     title: "V871 : disponibilités SAV sur toute l’année suivante",

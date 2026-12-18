@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V866** : **Achats / Appro** : au téléphone, les cartes d’une fiche se filtrent (à suivre, en retard, toutes).
 - **V865** : **Téléphone** : période et légende du Gantt dans ⋯, turbines prêtes en une ligne, menu ⋯ posé en bas de l’écran.
 - **V864** : **Tests** : poignée ⋮⋮ au survol dans le Catalogue et la checklist de debug pour changer l’ordre en glissant (ou flèches au clavier).
 - **V863** : **Tests › Par testeur** : période au choix (2 sem., 4 sem., 3 mois, gardée) ; en 3 mois, semaines seules en tête et ‹ › par 4 semaines.

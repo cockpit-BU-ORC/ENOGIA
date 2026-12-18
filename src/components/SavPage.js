@@ -570,6 +570,9 @@ function DispoView({ techs, dispo, inters, onSave, onTeam, resa, onResa }) {
   const t0 = todayIso(), days = useMemo(() => { const out = []; let d = addDaysIso(mondayOf(t0), -56); const end = (Number(t0.slice(0, 4)) + 1) + "-12-31"; while (d <= end && out.length < 600) { if (!isWE(d)) out.push(d); d = addDaysIso(d, 1); } return out; }, [t0]); // v423 : 8 semaines de passé ; v871 (demandé : « voir toute l'année 2027 ») : jusqu'au 31 décembre de l'année suivante, comme le planning des équipes (ex-100 jours ouvrés, arrêt vers février)
   const dispoSc = useRef(null); useEffect(() => { const el = dispoSc.current; if (el) el.scrollLeft = 40 * 46; }, []); // ouverture sur la semaine en cours (v793 : cases de 46 px)
   const [form, setForm] = useState(null); // { name, from, to, kind }
+  // v872 (demandé : « pouvoir réduire le cadran équipe ») : « Équipe et ressources » se replie en une ligne ; choix gardé sur l'appareil
+  const [teamOpen, setTeamOpen0] = useState(() => { try { return localStorage.getItem("enogia_sav_team_open") !== "0"; } catch (e) { return true; } });
+  const setTeamOpen = v => { setTeamOpen0(v); try { localStorage.setItem("enogia_sav_team_open", v ? "1" : "0"); } catch (e) { /* stockage indisponible */ } };
   const P = n => dispo[n] || {};
   const setP = (n, patch) => onSave({ ...dispo, [n]: { ...P(n), ...patch } });
   const cycle = (n, d) => { const cur = (P(n).days || {})[d], next = !cur ? "nondispo" : cur === "nondispo" || cur === "off" ? "conge" : cur === "conge" ? "formation" : ""; onSave(setAbsence(dispo, n, d, d, next)); }; // v422 : non dispo, puis congés, puis disponible
@@ -598,14 +601,19 @@ function DispoView({ techs, dispo, inters, onSave, onTeam, resa, onResa }) {
     <div style={{ fontSize: 12, color: T.ink500, marginTop: 8 }}>Toucher une ligne : pas d'intervention, puis congés, puis formation, puis disponible</div>
   </Panel>;
   return <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-    <Panel soft level={2} title="Équipe et ressources" right={<MoreMenu label="Autres actions : équipe" items={[{ label: "Modifier la liste (" + techs.length + ")", onClick: onTeam }]} />}>
-      {!techs.length ? <div style={{ fontSize: FZ.sm, color: T.ink500 }}>Aucun technicien : « Modifier la liste » pour ajouter l'équipe.</div>
+    <Panel soft level={2} title="Équipe et ressources" right={<span style={{ display: "inline-flex", alignItems: "center", gap: 4, marginLeft: "auto" }}>
+      <button type="button" aria-expanded={teamOpen} aria-controls="sav-team-list" onClick={() => setTeamOpen(!teamOpen)} style={{ ...linkBtn(), fontSize: 13, display: "inline-flex", alignItems: "center", gap: 4, padding: "4px 6px" }}>
+        {teamOpen ? "Réduire" : "Afficher"}<span aria-hidden="true" style={{ display: "inline-flex", transform: teamOpen ? "rotate(180deg)" : "none" }}><NavIcon name="chevronDown" size={14} /></span></button>
+      <MoreMenu label="Autres actions : équipe" items={[{ label: "Modifier la liste (" + techs.length + ")", onClick: onTeam }]} /></span>}>
+      {!teamOpen ? <div style={{ fontSize: FZ.sm, color: T.ink500 }}>{(() => { const res = techs.filter(n => !P(n).exclu), av = res.filter(n => !unavailableWhy(dispo, n, t0)).length;
+        return techs.length ? res.length + " dans les ressources sur " + techs.length + " · " + av + " disponible" + (av > 1 ? "s" : "") + " aujourd'hui" : "Aucun technicien"; })()}</div>
+      : <div id="sav-team-list" style={{ display: "flex", flexDirection: "column" }}>{!techs.length ? <div style={{ fontSize: FZ.sm, color: T.ink500 }}>Aucun technicien : « Modifier la liste » pour ajouter l'équipe.</div>
       : techs.map(n => { const p = P(n), why = unavailableWhy(dispo, n, t0); return <div key={n} className="e-act-scope" style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", padding: "4px 0", borderTop: "1px solid " + T.line }}>
         {/* v771 (audit SAV, point 6) : interrupteur (Chip toggle) au lieu de la case du navigateur ; l'action de ligne en lien, visible au survol */}
         <Chip toggle on={!p.exclu} onClick={() => setP(n, { exclu: !p.exclu })} title={p.exclu ? "Hors ressources : cliquer pour le compter" : "Compte dans les ressources : cliquer pour le retirer"} style={{ minWidth: 200, fontSize: FZ.sm, fontWeight: 600 }}>{n}</Chip>
         <span style={{ fontSize: 12, color: T.ink500, flex: 1, minWidth: 120 }}>{p.exclu ? "hors ressources" : why ? why.toLowerCase() + " aujourd'hui" : "disponible aujourd'hui"}</span>
         <button type="button" className="e-act" onClick={() => setForm({ name: n, from: t0, to: t0, kind: "conge" })} style={{ ...linkBtn(), fontSize: 13 }}>Non dispo ou congés</button>
-      </div>; })}
+      </div>; })}</div>}
       {form && <form onSubmit={e => { e.preventDefault(); if (form.from && form.to >= form.from) { onSave(setAbsence(dispo, form.name, form.from, form.to, form.kind)); setForm(null); } }}
         style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", background: T.surfaceAlt, borderRadius: 8, padding: "8px 10px", fontSize: FZ.sm }}>
         <b>{form.name}</b>

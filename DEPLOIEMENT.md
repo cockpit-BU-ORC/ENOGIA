@@ -7834,3 +7834,9 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Demandé : « Le calendrier du SAV est bloqué max en février. J’ai besoin de voir toute l’année 2027 ».
 - Le planning des équipes allait déjà jusqu’au 31 décembre de l’année suivante (`planDays`, V697) ; le calendrier des Disponibilités (`DispoView`) s’arrêtait après 100 jours ouvrés (vers février). Il va maintenant jusqu’au 31 décembre de l’année suivante (600 jours ouvrés au plus).
 - Aucune clé `localStorage` ; fichier touché : `src/components/SavPage.js`.
+
+## V872 — Cadran Équipe repliable (SAV / MES › Disponibilités)
+
+- Demandé : « Pouvoir réduire le cadran équipe dans disponibilité SAV/MES ».
+- « Équipe et ressources » porte « Réduire » / « Afficher » ; replié, une ligne : nombre de personnes dans les ressources, total, disponibles aujourd’hui.
+- Clé `localStorage` : `enogia_sav_team_open` (`0` = replié). Fichier touché : `src/components/SavPage.js`.
